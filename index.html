@@ -16,9 +16,11 @@
   --muted:#94a3b8;
   --blue:#9bdff5;
   --green:#34d399;
+  --green-light:#b8f5da;
   --greenbg:#143d33;
   --amber:#fbbf24;
   --red:#ff737c;
+  --red-light:#ffc2c7;
 }
 
 *{
@@ -190,10 +192,21 @@ input{
   margin:0;
 }
 
-.greenLabel{
+.chartLegend{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
   font-size:11px;
-  color:var(--green);
   font-weight:800;
+}
+
+.openLegend{
+  color:var(--green);
+}
+
+.closeLegend{
+  color:var(--red);
 }
 
 .chart{
@@ -238,6 +251,10 @@ canvas{
   border-left:4px solid var(--green);
   border-radius:11px;
   padding:11px;
+}
+
+.window.current{
+  box-shadow:inset 0 0 0 1px rgba(110,231,183,.35);
 }
 
 .windowTime{
@@ -285,6 +302,10 @@ footer{
   .headerButtons{
     max-width:165px;
   }
+
+  .chartLegend{
+    max-width:145px;
+  }
 }
 </style>
 </head>
@@ -293,7 +314,6 @@ footer{
 <div class="wrap">
 
 <div class="top">
-
   <div>
     <div class="eyebrow">DEWEY BEACH</div>
     <h1>Boat Tides</h1>
@@ -305,11 +325,9 @@ footer{
     <button id="refreshButton" type="button">Refresh</button>
     <button id="settingsButton" type="button">Settings</button>
   </div>
-
 </div>
 
 <div id="settings" class="settings hidden">
-
   <strong>Minimum boat depth</strong>
 
   <div class="settingrow">
@@ -323,13 +341,12 @@ footer{
     >
     <strong id="depthValue">1.6 ft</strong>
   </div>
-
 </div>
 
 <div id="refreshNotice" class="refreshNotice hidden"></div>
 
 <div id="loading" class="muted" style="margin-top:20px">
-Loading NOAA tide predictions...
+  Loading NOAA tide predictions...
 </div>
 
 <div id="error" class="error hidden"></div>
@@ -337,13 +354,10 @@ Loading NOAA tide predictions...
 <div id="main" class="hidden">
 
 <section id="status" class="card status">
-
   <div class="eyebrow">RIGHT NOW</div>
-
   <div id="statusTitle" class="statusTitle"></div>
 
   <div class="metrics">
-
     <div class="metric">
       <span class="muted">PREDICTED LEVEL</span>
       <b id="currentLevel"></b>
@@ -353,20 +367,19 @@ Loading NOAA tide predictions...
       <span id="nextLabel" class="muted"></span>
       <b id="nextTime"></b>
     </div>
-
   </div>
-
 </section>
 
 <div class="sectionHead">
-
   <div>
     <h2>Next 24 Hours</h2>
     <div id="timeRange" class="muted"></div>
   </div>
 
-  <div class="greenLabel">GREEN = BOAT OPEN</div>
-
+  <div class="chartLegend">
+    <span class="openLegend">GREEN = OPEN</span>
+    <span class="closeLegend">RED = CLOSE</span>
+  </div>
 </div>
 
 <div class="chart">
@@ -382,9 +395,11 @@ Loading NOAA tide predictions...
 </div>
 
 <footer>
-NOAA Indian River Inlet station 8558690 · MLLW · Predictions shifted 180 minutes later.
-Minimum boat depth defaults to 1.6 ft. Weather, wind, atmospheric pressure and local
-conditions can cause actual water levels to differ from predictions.
+  NOAA Indian River Inlet station 8558690 · MLLW · Predictions shifted 180 minutes later.
+  Minimum boat depth defaults to 1.6 ft. The 1.6 ft setting represents the current
+  planning threshold and can be calibrated later using actual boat-slip depth observations.
+  Weather, wind, atmospheric pressure and local conditions can cause actual water levels
+  to differ from predictions.
 </footer>
 
 </div>
@@ -395,13 +410,23 @@ conditions can cause actual water levels to differ from predictions.
 const STATION="8558690";
 const OFFSET_MINUTES=180;
 
-const CACHE_KEY="deweyBoatTidesCacheV3";
+/*
+  New cache version forces the revised window logic
+  to start with a clean NOAA data set.
+*/
+const CACHE_KEY="deweyBoatTidesCacheV4";
 const CACHE_MAX_AGE=24*60*60*1000;
 
-let threshold=
-  Number(
-    localStorage.getItem("boatDepth") || 1.6
-  );
+/*
+  Small tolerance used only for comparing a prediction
+  against the selected threshold. This prevents a point
+  exactly equal to 1.6 from being skipped.
+*/
+const LEVEL_EPSILON=0.000001;
+
+let threshold=Number(
+  localStorage.getItem("boatDepth") || 1.6
+);
 
 let points=[];
 let dataUpdatedAt=null;
@@ -417,7 +442,6 @@ function pad(number){
 }
 
 function apiDateTime(date){
-
   return date.getFullYear()+
     pad(date.getMonth()+1)+
     pad(date.getDate())+
@@ -428,7 +452,6 @@ function apiDateTime(date){
 }
 
 function timeText(date){
-
   return date.toLocaleTimeString([],{
     hour:"numeric",
     minute:"2-digit"
@@ -436,7 +459,6 @@ function timeText(date){
 }
 
 function dayText(date){
-
   return date.toLocaleDateString([],{
     weekday:"short",
     month:"short",
@@ -445,14 +467,12 @@ function dayText(date){
 }
 
 function weekdayText(date){
-
   return date.toLocaleDateString([],{
     weekday:"short"
   });
 }
 
 function dateText(date){
-
   return date.toLocaleDateString([],{
     month:"short",
     day:"numeric"
@@ -460,14 +480,12 @@ function dateText(date){
 }
 
 function sameDay(first,second){
-
   return first.getFullYear()===second.getFullYear() &&
     first.getMonth()===second.getMonth() &&
     first.getDate()===second.getDate();
 }
 
 function parseNOAA(value){
-
   const parts=value.split(" ");
   const date=parts[0].split("-").map(Number);
   const time=parts[1].split(":").map(Number);
@@ -482,9 +500,7 @@ function parseNOAA(value){
 }
 
 function serializePoints(list){
-
   return list.map(function(point){
-
     return {
       t:point.time.getTime(),
       v:point.value
@@ -493,9 +509,7 @@ function serializePoints(list){
 }
 
 function deserializePoints(list){
-
   return list.map(function(point){
-
     return {
       time:new Date(point.t),
       value:Number(point.v)
@@ -504,30 +518,20 @@ function deserializePoints(list){
 }
 
 function durationText(start,end){
+  const totalMinutes=Math.max(
+    0,
+    Math.round((end-start)/60000)
+  );
 
-  const totalMinutes=
-    Math.max(
-      0,
-      Math.round(
-        (end-start)/60000
-      )
-    );
-
-  const hours=
-    Math.floor(
-      totalMinutes/60
-    );
-
-  const minutes=
-    totalMinutes%60;
+  const hours=Math.floor(totalMinutes/60);
+  const minutes=totalMinutes%60;
 
   if(hours===0){
     return minutes+" min";
   }
 
   if(minutes===0){
-    return hours+
-      (hours===1 ? " hr" : " hrs");
+    return hours+(hours===1 ? " hr" : " hrs");
   }
 
   return hours+
@@ -536,55 +540,16 @@ function durationText(start,end){
     " min";
 }
 
-function relativeAge(timestamp){
-
-  const ageMinutes=
-    Math.max(
-      0,
-      Math.floor(
-        (Date.now()-timestamp)/60000
-      )
-    );
-
-  if(ageMinutes<1){
-    return "just now";
-  }
-
-  if(ageMinutes<60){
-    return ageMinutes+" min ago";
-  }
-
-  const hours=
-    Math.floor(
-      ageMinutes/60
-    );
-
-  return hours+
-    (hours===1 ? " hr ago" : " hrs ago");
-}
-
 function updateTimeStatus(){
-
   const now=new Date();
-
-  let text=
-    "Now "+
-    timeText(now);
+  let text="Now "+timeText(now);
 
   if(dataUpdatedAt){
-
-    text+=
-      " · Tides updated "+
-      timeText(
-        new Date(dataUpdatedAt)
-      );
-
-    const age=
-      Date.now()-dataUpdatedAt;
+    text+=" · Tides updated "+timeText(new Date(dataUpdatedAt));
 
     el("timeStatus").classList.toggle(
       "stale",
-      age>6*60*60*1000
+      Date.now()-dataUpdatedAt>6*60*60*1000
     );
   }
 
@@ -592,156 +557,201 @@ function updateTimeStatus(){
 }
 
 function startClock(){
-
   if(currentTimer){
     clearInterval(currentTimer);
   }
 
   updateTimeStatus();
 
-  currentTimer=
-    setInterval(
-      function(){
-
-        updateTimeStatus();
-
-        if(points.length){
-          render();
-        }
-
-      },
-      60000
-    );
-}
-
-el("depth").value=threshold;
-
-el("depthValue").textContent=
-  threshold.toFixed(1)+" ft";
-
-el("settingsButton").addEventListener(
-  "click",
-  function(){
-
-    el("settings").
-      classList.toggle("hidden");
-  }
-);
-
-el("depth").addEventListener(
-  "input",
-  function(event){
-
-    threshold=
-      Number(
-        event.target.value
-      );
-
-    localStorage.setItem(
-      "boatDepth",
-      String(threshold)
-    );
-
-    el("depthValue").textContent=
-      threshold.toFixed(1)+" ft";
+  currentTimer=setInterval(function(){
+    updateTimeStatus();
 
     if(points.length){
       render();
     }
+  },60000);
+}
+
+function isAtOrAbove(value){
+  return value>=threshold-LEVEL_EPSILON;
+}
+
+el("depth").value=threshold;
+el("depthValue").textContent=threshold.toFixed(1)+" ft";
+
+el("settingsButton").addEventListener("click",function(){
+  el("settings").classList.toggle("hidden");
+});
+
+el("depth").addEventListener("input",function(event){
+  threshold=Number(event.target.value);
+
+  localStorage.setItem(
+    "boatDepth",
+    String(threshold)
+  );
+
+  el("depthValue").textContent=threshold.toFixed(1)+" ft";
+
+  if(points.length){
+    render();
   }
-);
+});
 
-el("refreshButton").addEventListener(
-  "click",
-  function(){
+el("refreshButton").addEventListener("click",function(){
+  refreshData(points.length>0,true);
+});
 
-    refreshData(
-      points.length>0,
-      true
-    );
-  }
-);
+/*
+  Interpolate the predicted level at a specific time.
 
+  Unlike the old version, this function does not extrapolate
+  far outside the loaded NOAA data. It safely clamps to the
+  first or last available prediction.
+*/
 function valueAt(time){
+  if(!points.length){
+    return NaN;
+  }
+
+  if(time<=points[0].time){
+    return points[0].value;
+  }
+
+  const lastPoint=points[points.length-1];
+
+  if(time>=lastPoint.time){
+    return lastPoint.value;
+  }
 
   for(let index=1;index<points.length;index++){
-
     if(time<=points[index].time){
+      const first=points[index-1];
+      const second=points[index];
 
-      const first=
-        points[index-1];
+      const span=second.time-first.time;
 
-      const second=
-        points[index];
+      if(span<=0){
+        return second.value;
+      }
 
-      const fraction=
-        (time-first.time)/
-        (second.time-first.time);
+      const fraction=(time-first.time)/span;
 
       return first.value+
-        fraction*
-        (second.value-first.value);
+        fraction*(second.value-first.value);
     }
   }
 
-  return points[
-    points.length-1
-  ].value;
+  return lastPoint.value;
 }
 
 function crossingTime(first,second){
+  const difference=second.value-first.value;
 
-  const fraction=
-    (threshold-first.value)/
-    (second.value-first.value);
+  if(Math.abs(difference)<LEVEL_EPSILON){
+    return new Date(second.time);
+  }
+
+  let fraction=(threshold-first.value)/difference;
+
+  fraction=Math.max(
+    0,
+    Math.min(1,fraction)
+  );
 
   return new Date(
     first.time.getTime()+
-    fraction*
-    (second.time-first.time)
+    fraction*(second.time-first.time)
   );
 }
 
-function crossings(start,end){
+/*
+  Detect a real state change across the threshold.
 
+  This recognizes:
+  - below to above
+  - below to exactly equal
+  - exactly equal to below
+  - above to below
+
+  Consecutive threshold-equal points do not create duplicate
+  OPEN or CLOSE events.
+*/
+function crossings(start,end){
   const result=[];
 
+  if(points.length<2){
+    return result;
+  }
+
+  let previousState=isAtOrAbove(valueAt(start));
+
   for(let index=1;index<points.length;index++){
+    const first=points[index-1];
+    const second=points[index];
 
-    const first=
-      points[index-1];
-
-    const second=
-      points[index];
-
-    if(
-      second.time<start ||
-      first.time>end
-    ){
+    if(second.time<start){
       continue;
     }
 
-    if(
-      (first.value-threshold)*
-      (second.value-threshold)<0
-    ){
+    if(first.time>end){
+      break;
+    }
 
-      const time=
-        crossingTime(
-          first,
-          second
-        );
+    const segmentStart=
+      first.time<start
+        ?{
+            time:new Date(start),
+            value:valueAt(start)
+          }
+        :first;
 
-      if(
-        time>=start &&
-        time<=end
-      ){
+    const segmentEnd=
+      second.time>end
+        ?{
+            time:new Date(end),
+            value:valueAt(end)
+          }
+        :second;
 
-        result.push({
-          time:time,
-          open:second.value>first.value
-        });
+    if(segmentEnd.time<start || segmentStart.time>end){
+      continue;
+    }
+
+    const firstAbove=isAtOrAbove(segmentStart.value);
+    const secondAbove=isAtOrAbove(segmentEnd.value);
+
+    let event=null;
+
+    if(!firstAbove && secondAbove){
+      event={
+        time:crossingTime(segmentStart,segmentEnd),
+        open:true
+      };
+    }else if(firstAbove && !secondAbove){
+      event={
+        time:crossingTime(segmentStart,segmentEnd),
+        open:false
+      };
+    }
+
+    if(event){
+      /*
+        Keep events in sequence and suppress duplicate states.
+      */
+      if(event.open!==previousState){
+        if(event.time>=start && event.time<=end){
+          result.push(event);
+        }
+
+        previousState=event.open;
       }
+    }else{
+      previousState=secondAbove;
+    }
+
+    if(second.time>=end){
+      break;
     }
   }
 
@@ -749,44 +759,35 @@ function crossings(start,end){
 }
 
 function boatWindows(start,end){
-
-  const changes=
-    crossings(
-      start,
-      end
-    );
-
+  const changes=crossings(start,end);
   const result=[];
 
-  let open=
-    valueAt(start)>=threshold
-      ?start
+  let windowStart=
+    isAtOrAbove(valueAt(start))
+      ?new Date(start)
       :null;
 
-  changes.forEach(
-    function(change){
-
-      if(change.open){
-
-        open=change.time;
-
-      }else if(open){
-
-        result.push([
-          open,
-          change.time
-        ]);
-
-        open=null;
+  changes.forEach(function(change){
+    if(change.open){
+      if(!windowStart){
+        windowStart=new Date(change.time);
       }
+    }else if(windowStart){
+      if(change.time>windowStart){
+        result.push([
+          new Date(windowStart),
+          new Date(change.time)
+        ]);
+      }
+
+      windowStart=null;
     }
-  );
+  });
 
-  if(open){
-
+  if(windowStart && end>windowStart){
     result.push([
-      open,
-      end
+      new Date(windowStart),
+      new Date(end)
     ]);
   }
 
@@ -794,40 +795,19 @@ function boatWindows(start,end){
 }
 
 function drawChart(){
-
-  const canvas=
-    el("chart");
-
-  const width=
-    canvas.parentElement.clientWidth;
-
+  const canvas=el("chart");
+  const width=canvas.parentElement.clientWidth;
   const height=310;
+  const ratio=window.devicePixelRatio || 1;
 
-  const ratio=
-    window.devicePixelRatio || 1;
+  canvas.style.width=width+"px";
+  canvas.style.height=height+"px";
+  canvas.width=Math.round(width*ratio);
+  canvas.height=Math.round(height*ratio);
 
-  canvas.style.width=
-    width+"px";
+  const context=canvas.getContext("2d");
 
-  canvas.style.height=
-    height+"px";
-
-  canvas.width=
-    Math.round(
-      width*ratio
-    );
-
-  canvas.height=
-    Math.round(
-      height*ratio
-    );
-
-  const context=
-    canvas.getContext("2d");
-
-  context.setTransform(
-    ratio,0,0,ratio,0,0
-  );
+  context.setTransform(ratio,0,0,ratio,0,0);
 
   const left=50;
   const right=10;
@@ -835,107 +815,74 @@ function drawChart(){
   const bottom=34;
 
   const now=new Date();
+  const end=new Date(now.getTime()+24*60*60*1000);
 
-  const end=
-    new Date(
-      now.getTime()+
-      24*60*60*1000
-    );
+  /*
+    Include interpolated values exactly at NOW and at the
+    24-hour ending point so the curve and shaded area reach
+    both edges of the graph.
+  */
+  const visible=[
+    {
+      time:new Date(now),
+      value:valueAt(now)
+    }
+  ];
 
-  const visible=
-    points.filter(
-      function(point){
+  points.forEach(function(point){
+    if(point.time>now && point.time<end){
+      visible.push(point);
+    }
+  });
 
-        return (
-          point.time>=now &&
-          point.time<=end
-        );
-      }
-    );
-
-  if(!visible.length){
-    return;
-  }
+  visible.push({
+    time:new Date(end),
+    value:valueAt(end)
+  });
 
   const minimum=-1;
 
-  const highest=
-    Math.max.apply(
-      null,
-      visible.map(
-        function(point){
-          return point.value;
-        }
-      )
-    );
+  const highest=Math.max.apply(
+    null,
+    visible.map(function(point){
+      return point.value;
+    }).concat([threshold])
+  );
 
-  const maximum=
-    Math.max(
-      4,
-      Math.ceil(highest)
-    );
+  const maximum=Math.max(
+    4,
+    Math.ceil(highest)
+  );
 
-  const plotWidth=
-    width-left-right;
-
-  const plotHeight=
-    height-top-bottom;
+  const plotWidth=width-left-right;
+  const plotHeight=height-top-bottom;
 
   function xPosition(time){
-
     return left+
-      ((time-now)/(end-now))*
-      plotWidth;
+      ((time-now)/(end-now))*plotWidth;
   }
 
   function yPosition(value){
-
     return top+
-      ((maximum-value)/(maximum-minimum))*
-      plotHeight;
+      ((maximum-value)/(maximum-minimum))*plotHeight;
   }
 
-  context.clearRect(
-    0,0,width,height
-  );
+  context.clearRect(0,0,width,height);
 
-  context.font=
-    "11px system-ui";
+  context.font="11px system-ui";
+  context.textAlign="right";
 
-  context.textAlign=
-    "right";
+  for(let value=minimum;value<=maximum;value++){
+    const y=yPosition(value);
 
-  for(
-    let value=minimum;
-    value<=maximum;
-    value++
-  ){
-
-    const y=
-      yPosition(value);
-
-    context.strokeStyle=
-      "rgba(203,213,225,.13)";
-
+    context.strokeStyle="rgba(203,213,225,.13)";
     context.lineWidth=1;
-
     context.beginPath();
-
-    context.moveTo(
-      left,
-      y
-    );
-
-    context.lineTo(
-      width-right,
-      y
-    );
-
+    context.moveTo(left,y);
+    context.lineTo(width-right,y);
     context.stroke();
 
-    context.fillStyle=
-      "#94a3b8";
-
+    context.fillStyle="#94a3b8";
     context.fillText(
       value.toFixed(1)+"′",
       left-7,
@@ -943,237 +890,153 @@ function drawChart(){
     );
   }
 
-  const thresholdY=
-    yPosition(threshold);
+  const thresholdY=yPosition(threshold);
 
-  context.strokeStyle=
-    "#34d399";
-
+  context.strokeStyle="#34d399";
   context.lineWidth=2;
-
-  context.setLineDash(
-    [7,6]
-  );
-
+  context.setLineDash([7,6]);
   context.beginPath();
-
-  context.moveTo(
-    left,
-    thresholdY
-  );
-
-  context.lineTo(
-    width-right,
-    thresholdY
-  );
-
+  context.moveTo(left,thresholdY);
+  context.lineTo(width-right,thresholdY);
   context.stroke();
-
   context.setLineDash([]);
 
-  context.fillStyle=
-    "#6ee7b7";
-
-  context.font=
-    "bold 11px system-ui";
-
+  context.fillStyle="#6ee7b7";
+  context.font="bold 11px system-ui";
   context.fillText(
     threshold.toFixed(1)+"′",
     left-7,
     thresholdY+4
   );
 
-  /* Green area between the curve and threshold */
-
+  /*
+    Green area between the tide curve and the threshold.
+  */
   context.save();
-
   context.beginPath();
-
   context.rect(
     left,
     top,
     plotWidth,
-    Math.max(
-      0,
-      thresholdY-top
-    )
+    Math.max(0,thresholdY-top)
   );
-
   context.clip();
 
   context.beginPath();
-
   context.moveTo(
-    xPosition(
-      visible[0].time
-    ),
+    xPosition(visible[0].time),
     thresholdY
   );
 
-  visible.forEach(
-    function(point){
-
-      context.lineTo(
-        xPosition(
-          point.time
-        ),
-        yPosition(
-          point.value
-        )
-      );
-    }
-  );
+  visible.forEach(function(point){
+    context.lineTo(
+      xPosition(point.time),
+      yPosition(point.value)
+    );
+  });
 
   context.lineTo(
-    xPosition(
-      visible[
-        visible.length-1
-      ].time
-    ),
+    xPosition(visible[visible.length-1].time),
     thresholdY
   );
 
   context.closePath();
-
-  context.fillStyle=
-    "rgba(52,211,153,.42)";
-
+  context.fillStyle="rgba(52,211,153,.42)";
   context.fill();
-
   context.restore();
 
-  /* Tide curve */
-
-  context.strokeStyle=
-    "#9bdff5";
-
+  /*
+    Tide curve.
+  */
+  context.strokeStyle="#9bdff5";
   context.lineWidth=3;
-
   context.beginPath();
 
-  visible.forEach(
-    function(point,index){
-
-      if(index===0){
-
-        context.moveTo(
-          xPosition(
-            point.time
-          ),
-          yPosition(
-            point.value
-          )
-        );
-
-      }else{
-
-        context.lineTo(
-          xPosition(
-            point.time
-          ),
-          yPosition(
-            point.value
-          )
-        );
-      }
+  visible.forEach(function(point,index){
+    if(index===0){
+      context.moveTo(
+        xPosition(point.time),
+        yPosition(point.value)
+      );
+    }else{
+      context.lineTo(
+        xPosition(point.time),
+        yPosition(point.value)
+      );
     }
-  );
+  });
 
   context.stroke();
 
-  /* Open and close crossings */
+  /*
+    OPEN crossings are green.
+    CLOSE crossings are red.
+  */
+  const changes=crossings(now,end);
 
-  const changes=
-    crossings(
-      now,
-      end
+  context.textAlign="center";
+
+  changes.forEach(function(change){
+    const x=xPosition(change.time);
+    const eventColor=
+      change.open
+        ?"#34d399"
+        :"#ff737c";
+
+    const eventTextColor=
+      change.open
+        ?"#b8f5da"
+        :"#ffc2c7";
+
+    context.fillStyle="#ffffff";
+    context.strokeStyle=eventColor;
+    context.lineWidth=3;
+    context.beginPath();
+    context.arc(
+      x,
+      thresholdY,
+      6,
+      0,
+      Math.PI*2
+    );
+    context.fill();
+    context.stroke();
+
+    const labelY=
+      thresholdY+
+      (change.open ? -24 : 29);
+
+    context.fillStyle="#ffffff";
+    context.font="bold 10px system-ui";
+    context.fillText(
+      change.open ? "OPEN" : "CLOSE",
+      x,
+      labelY
     );
 
-  context.textAlign=
-    "center";
+    context.fillStyle=eventTextColor;
+    context.font="9px system-ui";
+    context.fillText(
+      timeText(change.time),
+      x,
+      labelY+11
+    );
+  });
 
-  changes.forEach(
-    function(change){
-
-      const x=
-        xPosition(
-          change.time
-        );
-
-      context.fillStyle=
-        "#ffffff";
-
-      context.strokeStyle=
-        "#34d399";
-
-      context.lineWidth=3;
-
-      context.beginPath();
-
-      context.arc(
-        x,
-        thresholdY,
-        6,
-        0,
-        Math.PI*2
-      );
-
-      context.fill();
-      context.stroke();
-
-      const labelY=
-        thresholdY+
-        (change.open ? -24 : 29);
-
-      context.fillStyle=
-        "#ffffff";
-
-      context.font=
-        "bold 10px system-ui";
-
-      context.fillText(
-        change.open
-          ?"OPEN"
-          :"CLOSE",
-        x,
-        labelY
-      );
-
-      context.fillStyle=
-        "#b8f5da";
-
-      context.font=
-        "9px system-ui";
-
-      context.fillText(
-        timeText(
-          change.time
-        ),
-        x,
-        labelY+11
-      );
-    }
+  /*
+    Actual clock-time axis.
+  */
+  const sixHours=new Date(
+    now.getTime()+6*60*60*1000
   );
 
-  /* Actual clock-time axis */
+  const twelveHours=new Date(
+    now.getTime()+12*60*60*1000
+  );
 
-  const sixHours=
-    new Date(
-      now.getTime()+
-      6*60*60*1000
-    );
-
-  const twelveHours=
-    new Date(
-      now.getTime()+
-      12*60*60*1000
-    );
-
-  const eighteenHours=
-    new Date(
-      now.getTime()+
-      18*60*60*1000
-    );
+  const eighteenHours=new Date(
+    now.getTime()+18*60*60*1000
+  );
 
   const ticks=[
     ["NOW",now],
@@ -1183,268 +1046,159 @@ function drawChart(){
     [timeText(end),end]
   ];
 
-  context.fillStyle=
-    "#94a3b8";
+  context.fillStyle="#94a3b8";
+  context.font="10px system-ui";
+  context.textAlign="center";
 
-  context.font=
-    "10px system-ui";
+  ticks.forEach(function(item,index){
+    let x=xPosition(item[1]);
 
-  context.textAlign=
-    "center";
-
-  ticks.forEach(
-    function(item){
-
-      context.fillText(
-        item[0],
-        xPosition(
-          item[1]
-        ),
-        height-9
-      );
+    /*
+      Prevent the first and last labels from being clipped
+      against the sides of narrower phone screens.
+    */
+    if(index===0){
+      context.textAlign="left";
+      x=left;
+    }else if(index===ticks.length-1){
+      context.textAlign="right";
+      x=width-right;
+    }else{
+      context.textAlign="center";
     }
-  );
+
+    context.fillText(
+      item[0],
+      x,
+      height-9
+    );
+  });
 }
 
 function renderDayCards(now){
-
-  const holder=
-    el("windows");
-
+  const holder=el("windows");
   holder.innerHTML="";
 
-  const today=
-    new Date(now);
-
-  today.setHours(
-    0,0,0,0
-  );
+  const today=new Date(now);
+  today.setHours(0,0,0,0);
 
   /*
-    Calculate through the morning after Day 3.
-    This lets Saturday night's window close on Sunday
-    without splitting the window at midnight.
+    Calculate past the three displayed days so that a window
+    opening on the third day can close naturally after midnight.
   */
+  const calculationEnd=new Date(today);
+  calculationEnd.setDate(calculationEnd.getDate()+4);
 
-  const calculationEnd=
-    new Date(today);
-
-  calculationEnd.setDate(
-    calculationEnd.getDate()+4
+  const allWindows=boatWindows(
+    today,
+    calculationEnd
   );
 
-  const allWindows=
-    boatWindows(
-      today,
-      calculationEnd
-    );
+  for(let dayIndex=0;dayIndex<3;dayIndex++){
+    const dayStart=new Date(today);
+    dayStart.setDate(dayStart.getDate()+dayIndex);
 
-  for(
-    let dayIndex=0;
-    dayIndex<3;
-    dayIndex++
-  ){
+    const nextDay=new Date(dayStart);
+    nextDay.setDate(nextDay.getDate()+1);
 
-    const dayStart=
-      new Date(today);
-
-    dayStart.setDate(
-      dayStart.getDate()+
-      dayIndex
-    );
-
-    const nextDay=
-      new Date(dayStart);
-
-    nextDay.setDate(
-      nextDay.getDate()+1
-    );
-
-    const dayWindows=
-      allWindows.filter(
-        function(window){
-
-          /*
-            A continuous window belongs to the day
-            on which the window opens.
-          */
-
-          return (
-            window[0]>=dayStart &&
-            window[0]<nextDay
-          );
-        }
+    /*
+      Each continuous window belongs to the calendar day
+      on which the window opens. It is not split at midnight.
+    */
+    const dayWindows=allWindows.filter(function(window){
+      return (
+        window[0]>=dayStart &&
+        window[0]<nextDay
       );
+    });
 
-    const card=
-      document.createElement(
-        "div"
-      );
+    const card=document.createElement("div");
+    card.className="card dayCard";
 
-    card.className=
-      "card dayCard";
-
-    const title=
-      document.createElement(
-        "div"
-      );
-
-    title.className=
-      "dayTitle";
+    const title=document.createElement("div");
+    title.className="dayTitle";
 
     if(dayIndex===0){
-
-      title.textContent=
-        "Today";
-
+      title.textContent="Today";
     }else if(dayIndex===1){
-
-      title.textContent=
-        "Tomorrow";
-
+      title.textContent="Tomorrow";
     }else{
-
-      title.textContent=
-        weekdayText(
-          dayStart
-        );
+      title.textContent=weekdayText(dayStart);
     }
 
-    const date=
-      document.createElement(
-        "div"
-      );
-
-    date.className=
-      "dayDate";
-
-    date.textContent=
-      dateText(
-        dayStart
-      );
+    const date=document.createElement("div");
+    date.className="dayDate";
+    date.textContent=dateText(dayStart);
 
     card.appendChild(title);
     card.appendChild(date);
 
     if(!dayWindows.length){
-
-      const none=
-        document.createElement(
-          "div"
-        );
-
-      none.className=
-        "muted";
-
-      none.style.marginTop=
-        "12px";
-
-      none.textContent=
-        "No usable boat window";
-
+      const none=document.createElement("div");
+      none.className="muted";
+      none.style.marginTop="12px";
+      none.textContent="No usable boat window";
       card.appendChild(none);
     }
 
-    dayWindows.forEach(
-      function(window){
+    dayWindows.forEach(function(window){
+      const row=document.createElement("div");
+      row.className="window";
 
-        const row=
-          document.createElement(
-            "div"
-          );
+      const currentlyOpen=
+        now>=window[0] &&
+        now<window[1];
 
-        row.className=
-          "window";
-
-        const time=
-          document.createElement(
-            "div"
-          );
-
-        time.className=
-          "windowTime";
-
-        const currentlyOpen=
-          now>=window[0] &&
-          now<window[1];
-
-        const startText=
-          currentlyOpen
-            ?"NOW"
-            :timeText(
-                window[0]
-              );
-
-        const endText=
-          timeText(
-            window[1]
-          )+
-          (
-            sameDay(
-              window[0],
-              window[1]
-            )
-              ?""
-              :" "+
-                weekdayText(
-                  window[1]
-                )
-          );
-
-        time.textContent=
-          startText+
-          " – "+
-          endText;
-
-        const duration=
-          document.createElement(
-            "div"
-          );
-
-        duration.className=
-          "windowDuration";
-
-        duration.textContent=
-          currentlyOpen
-            ?durationText(
-                now,
-                window[1]
-              )+
-              " remaining"
-            :durationText(
-                window[0],
-                window[1]
-              );
-
-        row.appendChild(time);
-        row.appendChild(duration);
-
-        card.appendChild(row);
+      if(currentlyOpen){
+        row.classList.add("current");
       }
-    );
+
+      const time=document.createElement("div");
+      time.className="windowTime";
+
+      const startText=
+        currentlyOpen
+          ?"NOW"
+          :timeText(window[0]);
+
+      const endText=
+        timeText(window[1])+
+        (
+          sameDay(window[0],window[1])
+            ?""
+            :" "+weekdayText(window[1])
+        );
+
+      time.textContent=startText+" – "+endText;
+
+      const duration=document.createElement("div");
+      duration.className="windowDuration";
+
+      duration.textContent=
+        currentlyOpen
+          ?durationText(now,window[1])+" remaining"
+          :durationText(window[0],window[1]);
+
+      row.appendChild(time);
+      row.appendChild(duration);
+      card.appendChild(row);
+    });
 
     holder.appendChild(card);
   }
 }
 
 function render(){
-
   if(points.length<2){
     return;
   }
 
-  const now=
-    new Date();
-
-  const level=
-    valueAt(now);
-
-  const open=
-    level>=threshold;
+  const now=new Date();
+  const level=valueAt(now);
+  const open=isAtOrAbove(level);
 
   el("status").className=
-    "card status "+
-    (open ? "open" : "closed");
+    "card status "+(open ? "open" : "closed");
 
   el("statusTitle").textContent=
     open
@@ -1454,35 +1208,23 @@ function render(){
   el("currentLevel").textContent=
     level.toFixed(2)+" ft";
 
-  const future=
-    new Date(
-      now.getTime()+
-      72*60*60*1000
-    );
+  const future=new Date(
+    now.getTime()+72*60*60*1000
+  );
 
-  const nextChange=
-    crossings(
-      now,
-      future
-    )[0];
+  const nextChange=crossings(now,future)[0];
 
   el("nextLabel").textContent=
-    open
-      ?"GOOD UNTIL"
-      :"NEXT OPENS";
+    open ? "GOOD UNTIL" : "NEXT OPENS";
 
   el("nextTime").textContent=
     nextChange
-      ?timeText(
-          nextChange.time
-        )
+      ?timeText(nextChange.time)
       :"—";
 
-  const graphEnd=
-    new Date(
-      now.getTime()+
-      24*60*60*1000
-    );
+  const graphEnd=new Date(
+    now.getTime()+24*60*60*1000
+  );
 
   el("timeRange").textContent=
     timeText(now)+
@@ -1497,175 +1239,110 @@ function render(){
   renderDayCards(now);
   updateTimeStatus();
 
-  el("loading").
-    classList.add("hidden");
-
-  el("main").
-    classList.remove("hidden");
+  el("loading").classList.add("hidden");
+  el("main").classList.remove("hidden");
 }
 
 function saveCache(){
-
   localStorage.setItem(
     CACHE_KEY,
     JSON.stringify({
       savedAt:dataUpdatedAt,
-      points:serializePoints(
-        points
-      )
+      points:serializePoints(points)
     })
   );
 }
 
 function useCache(){
-
   try{
-
-    const cache=
-      JSON.parse(
-        localStorage.getItem(
-          CACHE_KEY
-        ) || "null"
-      );
+    const cache=JSON.parse(
+      localStorage.getItem(CACHE_KEY) || "null"
+    );
 
     if(
       !cache ||
       !cache.savedAt ||
-      !Array.isArray(
-        cache.points
-      )
+      !Array.isArray(cache.points)
     ){
       return false;
     }
+
+    if(Date.now()-cache.savedAt>CACHE_MAX_AGE){
+      return false;
+    }
+
+    const cachedPoints=deserializePoints(cache.points);
+
+    if(cachedPoints.length<2){
+      return false;
+    }
+
+    const coverageStart=cachedPoints[0].time;
+    const coverageEnd=cachedPoints[cachedPoints.length-1].time;
+
+    const requiredStart=new Date();
+    requiredStart.setHours(0,0,0,0);
+
+    const requiredEnd=new Date(requiredStart);
+    requiredEnd.setDate(requiredEnd.getDate()+4);
 
     if(
-      Date.now()-
-      cache.savedAt>
-      CACHE_MAX_AGE
+      coverageStart>requiredStart ||
+      coverageEnd<requiredEnd
     ){
       return false;
     }
 
-    const cachedPoints=
-      deserializePoints(
-        cache.points
-      );
-
-    if(
-      cachedPoints.length<2
-    ){
-      return false;
-    }
-
-    const coverageEnd=
-      cachedPoints[
-        cachedPoints.length-1
-      ].time;
-
-    /*
-      The cache needs enough coverage to calculate
-      the next three calendar-day cards.
-    */
-
-    const requiredEnd=
-      new Date();
-
-    requiredEnd.setHours(
-      0,0,0,0
-    );
-
-    requiredEnd.setDate(
-      requiredEnd.getDate()+4
-    );
-
-    if(
-      coverageEnd<
-      requiredEnd
-    ){
-      return false;
-    }
-
-    points=
-      cachedPoints;
-
-    dataUpdatedAt=
-      Number(
-        cache.savedAt
-      );
+    points=cachedPoints;
+    dataUpdatedAt=Number(cache.savedAt);
 
     render();
-
     return true;
 
   }catch(error){
-
     return false;
   }
 }
 
-async function refreshData(
-  hadUsableData,
-  manualRefresh
-){
-
+async function refreshData(hadUsableData,manualRefresh){
   if(refreshInProgress){
     return;
   }
 
   refreshInProgress=true;
 
-  const button=
-    el("refreshButton");
-
+  const button=el("refreshButton");
   button.disabled=true;
+  button.textContent="Refreshing…";
 
-  button.textContent=
-    "Refreshing…";
-
-  el("refreshNotice").
-    classList.add("hidden");
+  el("refreshNotice").classList.add("hidden");
 
   try{
+    /*
+      Start at midnight on the previous calendar day.
 
-    const now=
-      new Date();
+      Because the NOAA predictions are shifted 180 minutes
+      after retrieval, this provides enough earlier data for
+      exact interpolation at the beginning of Today's card.
+    */
+    const start=new Date();
+    start.setHours(0,0,0,0);
+    start.setDate(start.getDate()-1);
 
     /*
-      Request four hours before now for interpolation,
-      through the morning after Day 3 for cross-midnight
-      windows. This is still much smaller than the old
-      five-day request.
+      Request beyond the three displayed calendar days so a
+      late window can close without being cut off.
     */
-
-    const start=
-      new Date(
-        now.getTime()-
-        4*60*60*1000
-      );
-
-    const end=
-      new Date();
-
-    end.setHours(
-      0,0,0,0
-    );
-
-    end.setDate(
-      end.getDate()+4
-    );
+    const end=new Date();
+    end.setHours(0,0,0,0);
+    end.setDate(end.getDate()+5);
 
     const url=
       "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"+
       "?product=predictions"+
       "&application=DeweyBoatTides"+
-      "&begin_date="+
-      encodeURIComponent(
-        apiDateTime(start)
-      )+
-      "&end_date="+
-      encodeURIComponent(
-        apiDateTime(end)
-      )+
+      "&begin_date="+encodeURIComponent(apiDateTime(start))+
+      "&end_date="+encodeURIComponent(apiDateTime(end))+
       "&datum=MLLW"+
       "&station="+STATION+
       "&time_zone=lst_ldt"+
@@ -1673,100 +1350,70 @@ async function refreshData(
       "&interval=6"+
       "&format=json";
 
-    const response=
-      await fetch(
-        url,
-        {
-          cache:"no-store"
-        }
-      );
+    const response=await fetch(url,{
+      cache:"no-store"
+    });
 
     if(!response.ok){
-
-      throw new Error(
-        "NOAA request failed"
-      );
+      throw new Error("NOAA request failed");
     }
 
-    const data=
-      await response.json();
+    const data=await response.json();
 
-    if(
-      !data.predictions ||
-      !data.predictions.length
-    ){
-
+    if(!data.predictions || !data.predictions.length){
       throw new Error(
-        data.error &&
-        data.error.message
+        data.error && data.error.message
           ?data.error.message
           :"No prediction data returned"
       );
     }
 
-    points=
-      data.predictions.map(
-        function(point){
+    points=data.predictions
+      .map(function(point){
+        return {
+          time:parseNOAA(point.t),
+          value:Number(point.v)
+        };
+      })
+      .filter(function(point){
+        return (
+          Number.isFinite(point.value) &&
+          !Number.isNaN(point.time.getTime())
+        );
+      })
+      .sort(function(first,second){
+        return first.time-second.time;
+      });
 
-          return {
-            time:parseNOAA(
-              point.t
-            ),
-            value:Number(
-              point.v
-            )
-          };
-        }
-      );
+    if(points.length<2){
+      throw new Error("Not enough valid prediction data returned");
+    }
 
-    dataUpdatedAt=
-      Date.now();
+    dataUpdatedAt=Date.now();
 
     saveCache();
     render();
 
-    el("error").
-      classList.add("hidden");
+    el("error").classList.add("hidden");
 
     if(manualRefresh){
+      el("refreshNotice").classList.remove("hidden");
+      el("refreshNotice").textContent=
+        "Tides refreshed successfully.";
 
-      el("refreshNotice").
-        classList.remove("hidden");
-
-      el("refreshNotice").
-        textContent=
-          "Tides refreshed successfully.";
-
-      setTimeout(
-        function(){
-
-          el("refreshNotice").
-            classList.add("hidden");
-
-        },
-        2500
-      );
+      setTimeout(function(){
+        el("refreshNotice").classList.add("hidden");
+      },2500);
     }
 
   }catch(error){
-
     if(hadUsableData){
-
-      el("refreshNotice").
-        classList.remove("hidden");
-
-      el("refreshNotice").
-        textContent=
-          "Refresh failed · showing saved tides.";
-
+      el("refreshNotice").classList.remove("hidden");
+      el("refreshNotice").textContent=
+        "Refresh failed · showing saved tides.";
     }else{
-
-      el("loading").
-        classList.add("hidden");
-
-      el("error").
-        classList.remove("hidden");
-
+      el("loading").classList.add("hidden");
+      el("error").classList.remove("hidden");
       el("error").textContent=
         "Could not load NOAA tide predictions. "+
         "Refresh the page. "+
@@ -1774,35 +1421,22 @@ async function refreshData(
     }
 
   }finally{
-
     refreshInProgress=false;
-
     button.disabled=false;
-
-    button.textContent=
-      "Refresh";
+    button.textContent="Refresh";
   }
 }
 
-const hadCache=
-  useCache();
+const hadCache=useCache();
 
 startClock();
+refreshData(hadCache,false);
 
-refreshData(
-  hadCache,
-  false
-);
-
-window.addEventListener(
-  "resize",
-  function(){
-
-    if(points.length){
-      drawChart();
-    }
+window.addEventListener("resize",function(){
+  if(points.length){
+    drawChart();
   }
-);
+});
 
 })();
 </script>
