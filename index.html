@@ -118,6 +118,7 @@ h1{
 }
 
 .metric{
+  min-width:0;
   background:rgba(0,0,0,.2);
   border-radius:12px;
   padding:11px;
@@ -127,6 +128,13 @@ h1{
   display:block;
   font-size:20px;
   margin-top:2px;
+}
+
+.metricDetail{
+  color:#b8c8d3;
+  font-size:12px;
+  margin-top:3px;
+  line-height:1.3;
 }
 
 button{
@@ -158,6 +166,13 @@ input:focus-visible{
   border-radius:14px;
 }
 
+.settingHelp{
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.4;
+  margin-top:4px;
+}
+
 .hidden{
   display:none !important;
 }
@@ -174,8 +189,9 @@ input{
 }
 
 .settingrow strong{
-  min-width:55px;
+  min-width:118px;
   color:var(--green);
+  text-align:right;
 }
 
 .sectionHead{
@@ -194,11 +210,33 @@ input{
 
 .chartLegend{
   display:flex;
-  gap:10px;
+  gap:11px;
   flex-wrap:wrap;
   justify-content:flex-end;
   font-size:11px;
   font-weight:800;
+}
+
+.legendItem{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  white-space:nowrap;
+}
+
+.legendDot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  display:inline-block;
+}
+
+.legendDot.open{
+  background:var(--green);
+}
+
+.legendDot.close{
+  background:var(--red);
 }
 
 .openLegend{
@@ -254,7 +292,22 @@ canvas{
 }
 
 .window.current{
-  box-shadow:inset 0 0 0 1px rgba(110,231,183,.35);
+  background:#18493d;
+  box-shadow:
+    inset 0 0 0 1px rgba(110,231,183,.55),
+    0 0 18px rgba(52,211,153,.08);
+}
+
+.windowBadge{
+  display:inline-block;
+  margin-bottom:6px;
+  padding:3px 7px;
+  color:#06231b;
+  background:var(--green);
+  border-radius:999px;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.08em;
 }
 
 .windowTime{
@@ -267,6 +320,41 @@ canvas{
   color:#a7f3d0;
   font-size:12px;
   margin-top:4px;
+}
+
+.windowWind{
+  display:flex;
+  align-items:flex-start;
+  gap:7px;
+  padding-top:8px;
+  margin-top:8px;
+  border-top:1px solid rgba(167,243,208,.16);
+  color:#d5e8f2;
+  font-size:12px;
+  line-height:1.35;
+}
+
+.windIcon{
+  color:#7dd3fc;
+  font-size:15px;
+  line-height:1.1;
+}
+
+.windSecondary{
+  color:#9fb3c1;
+  font-size:11px;
+  margin-top:2px;
+}
+
+.windUnavailable{
+  color:#8095a4;
+}
+
+.weatherNote{
+  color:#718899;
+  font-size:11px;
+  margin-top:9px;
+  line-height:1.4;
 }
 
 .error{
@@ -304,7 +392,11 @@ footer{
   }
 
   .chartLegend{
-    max-width:145px;
+    max-width:150px;
+  }
+
+  .metrics{
+    grid-template-columns:1fr 1fr;
   }
 }
 </style>
@@ -317,7 +409,7 @@ footer{
   <div>
     <div class="eyebrow">DEWEY BEACH</div>
     <h1>Boat Tides</h1>
-    <div class="sub">Indian River Inlet +180 min</div>
+    <div class="sub">Estimated at boat slip · Indian River Inlet +180 min</div>
     <div id="timeStatus" class="timeStatus"></div>
   </div>
 
@@ -328,7 +420,12 @@ footer{
 </div>
 
 <div id="settings" class="settings hidden">
-  <strong>Minimum boat depth</strong>
+  <strong>Boat threshold</strong>
+
+  <div class="settingHelp">
+    Predicted water level above MLLW. This is not yet the actual
+    measured depth at the boat slip.
+  </div>
 
   <div class="settingrow">
     <input
@@ -338,15 +435,16 @@ footer{
       max="3"
       step="0.1"
       value="1.6"
+      aria-label="Boat threshold above MLLW"
     >
-    <strong id="depthValue">1.6 ft</strong>
+    <strong id="depthValue">1.6 ft MLLW</strong>
   </div>
 </div>
 
 <div id="refreshNotice" class="refreshNotice hidden"></div>
 
 <div id="loading" class="muted" style="margin-top:20px">
-  Loading NOAA tide predictions...
+  Loading tide and wind forecasts...
 </div>
 
 <div id="error" class="error hidden"></div>
@@ -361,11 +459,13 @@ footer{
     <div class="metric">
       <span class="muted">PREDICTED LEVEL</span>
       <b id="currentLevel"></b>
+      <div class="metricDetail">Above MLLW</div>
     </div>
 
     <div class="metric">
       <span id="nextLabel" class="muted"></span>
       <b id="nextTime"></b>
+      <div id="nextCountdown" class="metricDetail"></div>
     </div>
   </div>
 </section>
@@ -377,8 +477,15 @@ footer{
   </div>
 
   <div class="chartLegend">
-    <span class="openLegend">GREEN = OPEN</span>
-    <span class="closeLegend">RED = CLOSE</span>
+    <span class="legendItem openLegend">
+      <span class="legendDot open"></span>
+      OPEN
+    </span>
+
+    <span class="legendItem closeLegend">
+      <span class="legendDot close"></span>
+      CLOSE
+    </span>
   </div>
 </div>
 
@@ -392,14 +499,17 @@ footer{
 
 <div id="windows" class="windows"></div>
 
+<div id="weatherNote" class="weatherNote hidden"></div>
+
 </div>
 
 <footer>
-  NOAA Indian River Inlet station 8558690 · MLLW · Predictions shifted 180 minutes later.
-  Minimum boat depth defaults to 1.6 ft. The 1.6 ft setting represents the current
-  planning threshold and can be calibrated later using actual boat-slip depth observations.
-  Weather, wind, atmospheric pressure and local conditions can cause actual water levels
-  to differ from predictions.
+  Tide source: NOAA Indian River Inlet station 8558690 · MLLW ·
+  Predictions shifted 180 minutes later. Wind source: National Weather
+  Service hourly forecast for Dewey Beach. The 1.6 ft setting is the
+  current planning threshold above MLLW, not actual boat-slip depth.
+  Weather, wind, atmospheric pressure and local conditions can cause
+  actual water levels to differ from predictions.
 </footer>
 
 </div>
@@ -410,18 +520,25 @@ footer{
 const STATION="8558690";
 const OFFSET_MINUTES=180;
 
-/*
-  New cache version forces the revised window logic
-  to start with a clean NOAA data set.
-*/
-const CACHE_KEY="deweyBoatTidesCacheV4";
-const CACHE_MAX_AGE=24*60*60*1000;
+const DEWEY_LAT=38.6929;
+const DEWEY_LON=-75.0746;
+
+const TIDE_CACHE_KEY="deweyBoatTidesCacheV5";
+const WIND_CACHE_KEY="deweyBoatWindCacheV2";
+
+const TIDE_CACHE_MAX_AGE=24*60*60*1000;
 
 /*
-  Small tolerance used only for comparing a prediction
-  against the selected threshold. This prevents a point
-  exactly equal to 1.6 from being skipped.
+  Wind is considered fresh for one hour.
 */
+const WIND_CACHE_MAX_AGE=60*60*1000;
+
+/*
+  Older saved wind can remain available as a temporary fallback,
+  but it will be refreshed automatically in the background.
+*/
+const WIND_FALLBACK_MAX_AGE=24*60*60*1000;
+
 const LEVEL_EPSILON=0.000001;
 
 let threshold=Number(
@@ -429,9 +546,15 @@ let threshold=Number(
 );
 
 let points=[];
-let dataUpdatedAt=null;
+let windPeriods=[];
+
+let tideUpdatedAt=null;
+let windUpdatedAt=null;
+
+let windCacheFresh=false;
 let currentTimer=null;
 let refreshInProgress=false;
+let weatherMessage="";
 
 function el(id){
   return document.getElementById(id);
@@ -517,6 +640,36 @@ function deserializePoints(list){
   });
 }
 
+function serializeWind(list){
+  return list.map(function(period){
+    return {
+      s:period.start.getTime(),
+      e:period.end.getTime(),
+      speed:period.speed,
+      direction:period.direction,
+      degrees:period.degrees,
+      gust:period.gust
+    };
+  });
+}
+
+function deserializeWind(list){
+  return list.map(function(period){
+    return {
+      start:new Date(period.s),
+      end:new Date(period.e),
+      speed:Number(period.speed),
+      direction:period.direction || "",
+      degrees:Number.isFinite(Number(period.degrees))
+        ?Number(period.degrees)
+        :null,
+      gust:Number.isFinite(Number(period.gust))
+        ?Number(period.gust)
+        :null
+    };
+  });
+}
+
 function durationText(start,end){
   const totalMinutes=Math.max(
     0,
@@ -540,20 +693,68 @@ function durationText(start,end){
     " min";
 }
 
+function countdownText(start,end){
+  const totalMinutes=Math.max(
+    0,
+    Math.ceil((end-start)/60000)
+  );
+
+  if(totalMinutes<60){
+    return "in "+totalMinutes+" min";
+  }
+
+  const hours=Math.floor(totalMinutes/60);
+  const minutes=totalMinutes%60;
+
+  if(minutes===0){
+    return "in "+hours+(hours===1 ? " hr" : " hrs");
+  }
+
+  return "in "+
+    hours+
+    (hours===1 ? " hr " : " hrs ")+
+    minutes+
+    " min";
+}
+
 function updateTimeStatus(){
   const now=new Date();
   let text="Now "+timeText(now);
 
-  if(dataUpdatedAt){
-    text+=" · Tides updated "+timeText(new Date(dataUpdatedAt));
-
-    el("timeStatus").classList.toggle(
-      "stale",
-      Date.now()-dataUpdatedAt>6*60*60*1000
-    );
+  if(tideUpdatedAt){
+    text+=" · Tides "+timeText(new Date(tideUpdatedAt));
   }
 
+  if(windUpdatedAt){
+    text+=" · Wind "+timeText(new Date(windUpdatedAt));
+  }
+
+  const staleTides=
+    tideUpdatedAt &&
+    Date.now()-tideUpdatedAt>6*60*60*1000;
+
+  const staleWind=
+    windUpdatedAt &&
+    Date.now()-windUpdatedAt>WIND_CACHE_MAX_AGE;
+
+  el("timeStatus").classList.toggle(
+    "stale",
+    Boolean(staleTides || staleWind)
+  );
+
   el("timeStatus").textContent=text;
+}
+
+function updateWeatherNote(){
+  const note=el("weatherNote");
+
+  if(weatherMessage){
+    note.textContent=weatherMessage;
+    note.classList.remove("hidden");
+  }else{
+    note.textContent="";
+    note.classList.add("hidden");
+  }
 }
 
 function startClock(){
@@ -569,6 +770,22 @@ function startClock(){
     if(points.length){
       render();
     }
+
+    /*
+      If the page stays open, refresh wind when the saved
+      forecast becomes older than one hour.
+    */
+    if(
+      windUpdatedAt &&
+      Date.now()-windUpdatedAt>WIND_CACHE_MAX_AGE &&
+      !refreshInProgress
+    ){
+      refreshAll(
+        points.length>0,
+        false,
+        false
+      );
+    }
   },60000);
 }
 
@@ -577,7 +794,7 @@ function isAtOrAbove(value){
 }
 
 el("depth").value=threshold;
-el("depthValue").textContent=threshold.toFixed(1)+" ft";
+el("depthValue").textContent=threshold.toFixed(1)+" ft MLLW";
 
 el("settingsButton").addEventListener("click",function(){
   el("settings").classList.toggle("hidden");
@@ -591,7 +808,8 @@ el("depth").addEventListener("input",function(event){
     String(threshold)
   );
 
-  el("depthValue").textContent=threshold.toFixed(1)+" ft";
+  el("depthValue").textContent=
+    threshold.toFixed(1)+" ft MLLW";
 
   if(points.length){
     render();
@@ -599,16 +817,16 @@ el("depth").addEventListener("input",function(event){
 });
 
 el("refreshButton").addEventListener("click",function(){
-  refreshData(points.length>0,true);
+  /*
+    Manual refresh always forces both tide and wind requests.
+  */
+  refreshAll(
+    points.length>0,
+    true,
+    true
+  );
 });
 
-/*
-  Interpolate the predicted level at a specific time.
-
-  Unlike the old version, this function does not extrapolate
-  far outside the loaded NOAA data. It safely clamps to the
-  first or last available prediction.
-*/
 function valueAt(time){
   if(!points.length){
     return NaN;
@@ -628,7 +846,6 @@ function valueAt(time){
     if(time<=points[index].time){
       const first=points[index-1];
       const second=points[index];
-
       const span=second.time-first.time;
 
       if(span<=0){
@@ -665,18 +882,6 @@ function crossingTime(first,second){
   );
 }
 
-/*
-  Detect a real state change across the threshold.
-
-  This recognizes:
-  - below to above
-  - below to exactly equal
-  - exactly equal to below
-  - above to below
-
-  Consecutive threshold-equal points do not create duplicate
-  OPEN or CLOSE events.
-*/
 function crossings(start,end){
   const result=[];
 
@@ -736,9 +941,6 @@ function crossings(start,end){
     }
 
     if(event){
-      /*
-        Keep events in sequence and suppress duplicate states.
-      */
       if(event.open!==previousState){
         if(event.time>=start && event.time<=end){
           result.push(event);
@@ -794,6 +996,181 @@ function boatWindows(start,end){
   return result;
 }
 
+function speedNumber(value){
+  const numbers=String(value || "").match(/\d+/g);
+
+  if(!numbers || !numbers.length){
+    return null;
+  }
+
+  /*
+    If the NWS returns a range such as "10 to 15 mph",
+    use the higher value for conservative boat planning.
+  */
+  return Math.max.apply(
+    null,
+    numbers.map(Number)
+  );
+}
+
+function directionDegrees(direction){
+  const values={
+    N:0,
+    NNE:22.5,
+    NE:45,
+    ENE:67.5,
+    E:90,
+    ESE:112.5,
+    SE:135,
+    SSE:157.5,
+    S:180,
+    SSW:202.5,
+    SW:225,
+    WSW:247.5,
+    W:270,
+    WNW:292.5,
+    NW:315,
+    NNW:337.5
+  };
+
+  return Object.prototype.hasOwnProperty.call(values,direction)
+    ?values[direction]
+    :null;
+}
+
+function degreesDirection(degrees){
+  if(!Number.isFinite(degrees)){
+    return "";
+  }
+
+  const directions=[
+    "N","NNE","NE","ENE",
+    "E","ESE","SE","SSE",
+    "S","SSW","SW","WSW",
+    "W","WNW","NW","NNW"
+  ];
+
+  const normalized=((degrees%360)+360)%360;
+  const index=Math.round(normalized/22.5)%16;
+
+  return directions[index];
+}
+
+function windArrow(degrees){
+  if(!Number.isFinite(degrees)){
+    return "➜";
+  }
+
+  /*
+    The arrow shows the direction the wind is moving toward.
+    N wind therefore points south.
+  */
+  const arrows=["↓","↙","←","↖","↑","↗","→","↘"];
+  const index=Math.round((((degrees+180)%360)/45))%8;
+
+  return arrows[index];
+}
+
+function circularAverage(values){
+  const usable=values.filter(Number.isFinite);
+
+  if(!usable.length){
+    return null;
+  }
+
+  let sinTotal=0;
+  let cosTotal=0;
+
+  usable.forEach(function(degrees){
+    const radians=degrees*Math.PI/180;
+    sinTotal+=Math.sin(radians);
+    cosTotal+=Math.cos(radians);
+  });
+
+  let degrees=Math.atan2(
+    sinTotal/usable.length,
+    cosTotal/usable.length
+  )*180/Math.PI;
+
+  if(degrees<0){
+    degrees+=360;
+  }
+
+  return degrees;
+}
+
+function windForWindow(start,end){
+  const matching=windPeriods.filter(function(period){
+    return (
+      period.end>start &&
+      period.start<end
+    );
+  });
+
+  if(!matching.length){
+    return null;
+  }
+
+  const speeds=matching
+    .map(function(period){
+      return period.speed;
+    })
+    .filter(Number.isFinite);
+
+  const gusts=matching
+    .map(function(period){
+      return period.gust;
+    })
+    .filter(Number.isFinite);
+
+  const degrees=matching
+    .map(function(period){
+      return period.degrees;
+    })
+    .filter(Number.isFinite);
+
+  const minimumSpeed=speeds.length
+    ?Math.round(Math.min.apply(null,speeds))
+    :null;
+
+  const maximumSpeed=speeds.length
+    ?Math.round(Math.max.apply(null,speeds))
+    :null;
+
+  const maximumGust=gusts.length
+    ?Math.round(Math.max.apply(null,gusts))
+    :null;
+
+  const averageDegrees=circularAverage(degrees);
+  const direction=degreesDirection(averageDegrees);
+
+  return {
+    minimumSpeed:minimumSpeed,
+    maximumSpeed:maximumSpeed,
+    maximumGust:maximumGust,
+    direction:direction,
+    degrees:averageDegrees
+  };
+}
+
+function windSpeedText(wind){
+  if(
+    wind.minimumSpeed===null ||
+    wind.maximumSpeed===null
+  ){
+    return "";
+  }
+
+  if(wind.minimumSpeed===wind.maximumSpeed){
+    return wind.minimumSpeed+" mph";
+  }
+
+  return wind.minimumSpeed+
+    "–"+
+    wind.maximumSpeed+
+    " mph";
+}
+
 function drawChart(){
   const canvas=el("chart");
   const width=canvas.parentElement.clientWidth;
@@ -817,11 +1194,6 @@ function drawChart(){
   const now=new Date();
   const end=new Date(now.getTime()+24*60*60*1000);
 
-  /*
-    Include interpolated values exactly at NOW and at the
-    24-hour ending point so the curve and shaded area reach
-    both edges of the graph.
-  */
   const visible=[
     {
       time:new Date(now),
@@ -891,18 +1263,59 @@ function drawChart(){
   }
 
   const thresholdY=yPosition(threshold);
+  const changes=crossings(now,end);
+  const thresholdSections=[];
 
-  context.strokeStyle="#34d399";
+  let sectionStart=new Date(now);
+  let sectionOpen=isAtOrAbove(valueAt(now));
+
+  changes.forEach(function(change){
+    thresholdSections.push({
+      start:new Date(sectionStart),
+      end:new Date(change.time),
+      open:sectionOpen
+    });
+
+    sectionStart=new Date(change.time);
+    sectionOpen=change.open;
+  });
+
+  thresholdSections.push({
+    start:new Date(sectionStart),
+    end:new Date(end),
+    open:sectionOpen
+  });
+
   context.lineWidth=2;
   context.setLineDash([7,6]);
-  context.beginPath();
-  context.moveTo(left,thresholdY);
-  context.lineTo(width-right,thresholdY);
-  context.stroke();
+
+  thresholdSections.forEach(function(section){
+    context.strokeStyle=
+      section.open
+        ?"#34d399"
+        :"#ff737c";
+
+    context.beginPath();
+    context.moveTo(
+      xPosition(section.start),
+      thresholdY
+    );
+    context.lineTo(
+      xPosition(section.end),
+      thresholdY
+    );
+    context.stroke();
+  });
+
   context.setLineDash([]);
 
-  context.fillStyle="#6ee7b7";
+  context.fillStyle=
+    isAtOrAbove(valueAt(now))
+      ?"#6ee7b7"
+      :"#ff9da4";
+
   context.font="bold 11px system-ui";
+  context.textAlign="right";
   context.fillText(
     threshold.toFixed(1)+"′",
     left-7,
@@ -910,7 +1323,8 @@ function drawChart(){
   );
 
   /*
-    Green area between the tide curve and the threshold.
+    Shade only the area where the tide curve is above
+    the current threshold.
   */
   context.save();
   context.beginPath();
@@ -945,9 +1359,6 @@ function drawChart(){
   context.fill();
   context.restore();
 
-  /*
-    Tide curve.
-  */
   context.strokeStyle="#9bdff5";
   context.lineWidth=3;
   context.beginPath();
@@ -968,16 +1379,11 @@ function drawChart(){
 
   context.stroke();
 
-  /*
-    OPEN crossings are green.
-    CLOSE crossings are red.
-  */
-  const changes=crossings(now,end);
-
   context.textAlign="center";
 
   changes.forEach(function(change){
     const x=xPosition(change.time);
+
     const eventColor=
       change.open
         ?"#34d399"
@@ -1023,9 +1429,6 @@ function drawChart(){
     );
   });
 
-  /*
-    Actual clock-time axis.
-  */
   const sixHours=new Date(
     now.getTime()+6*60*60*1000
   );
@@ -1048,15 +1451,10 @@ function drawChart(){
 
   context.fillStyle="#94a3b8";
   context.font="10px system-ui";
-  context.textAlign="center";
 
   ticks.forEach(function(item,index){
     let x=xPosition(item[1]);
 
-    /*
-      Prevent the first and last labels from being clipped
-      against the sides of narrower phone screens.
-    */
     if(index===0){
       context.textAlign="left";
       x=left;
@@ -1075,6 +1473,57 @@ function drawChart(){
   });
 }
 
+function createWindBlock(windowStart,windowEnd){
+  const wind=windForWindow(windowStart,windowEnd);
+  const block=document.createElement("div");
+
+  block.className="windowWind";
+
+  const icon=document.createElement("span");
+  icon.className="windIcon";
+
+  const content=document.createElement("div");
+
+  if(!wind){
+    icon.textContent="◌";
+
+    const unavailable=document.createElement("div");
+    unavailable.className="windUnavailable";
+    unavailable.textContent="Wind forecast unavailable";
+
+    content.appendChild(unavailable);
+  }else{
+    icon.textContent=windArrow(wind.degrees);
+
+    const main=document.createElement("div");
+    const speedText=windSpeedText(wind);
+
+    const directionText=wind.direction
+      ?wind.direction+" · "
+      :"";
+
+    main.textContent=
+      directionText+
+      (speedText || "Wind unavailable");
+
+    content.appendChild(main);
+
+    if(wind.maximumGust!==null){
+      const secondary=document.createElement("div");
+      secondary.className="windSecondary";
+      secondary.textContent=
+        "Strongest gust "+wind.maximumGust+" mph";
+
+      content.appendChild(secondary);
+    }
+  }
+
+  block.appendChild(icon);
+  block.appendChild(content);
+
+  return block;
+}
+
 function renderDayCards(now){
   const holder=el("windows");
   holder.innerHTML="";
@@ -1082,10 +1531,6 @@ function renderDayCards(now){
   const today=new Date(now);
   today.setHours(0,0,0,0);
 
-  /*
-    Calculate past the three displayed days so that a window
-    opening on the third day can close naturally after midnight.
-  */
   const calculationEnd=new Date(today);
   calculationEnd.setDate(calculationEnd.getDate()+4);
 
@@ -1102,13 +1547,15 @@ function renderDayCards(now){
     nextDay.setDate(nextDay.getDate()+1);
 
     /*
-      Each continuous window belongs to the calendar day
-      on which the window opens. It is not split at midnight.
+      Windows that have already closed are removed.
+      Continuous windows remain assigned to the date
+      on which the window opens.
     */
     const dayWindows=allWindows.filter(function(window){
       return (
         window[0]>=dayStart &&
-        window[0]<nextDay
+        window[0]<nextDay &&
+        window[1]>now
       );
     });
 
@@ -1137,7 +1584,13 @@ function renderDayCards(now){
       const none=document.createElement("div");
       none.className="muted";
       none.style.marginTop="12px";
-      none.textContent="No usable boat window";
+
+      if(dayIndex===0){
+        none.textContent="No remaining boat window today";
+      }else{
+        none.textContent="No usable boat window";
+      }
+
       card.appendChild(none);
     }
 
@@ -1151,6 +1604,11 @@ function renderDayCards(now){
 
       if(currentlyOpen){
         row.classList.add("current");
+
+        const badge=document.createElement("div");
+        badge.className="windowBadge";
+        badge.textContent="OPEN NOW";
+        row.appendChild(badge);
       }
 
       const time=document.createElement("div");
@@ -1181,6 +1639,14 @@ function renderDayCards(now){
 
       row.appendChild(time);
       row.appendChild(duration);
+
+      row.appendChild(
+        createWindBlock(
+          currentlyOpen ?now:window[0],
+          window[1]
+        )
+      );
+
       card.appendChild(row);
     });
 
@@ -1215,12 +1681,21 @@ function render(){
   const nextChange=crossings(now,future)[0];
 
   el("nextLabel").textContent=
-    open ? "GOOD UNTIL" : "NEXT OPENS";
+    open ? "CLOSES" : "NEXT OPENS";
 
   el("nextTime").textContent=
     nextChange
       ?timeText(nextChange.time)
       :"—";
+
+  el("nextCountdown").textContent=
+    nextChange
+      ?(
+          open
+            ?durationText(now,nextChange.time)+" remaining"
+            :countdownText(now,nextChange.time)
+        )
+      :"";
 
   const graphEnd=new Date(
     now.getTime()+24*60*60*1000
@@ -1238,25 +1713,36 @@ function render(){
   drawChart();
   renderDayCards(now);
   updateTimeStatus();
+  updateWeatherNote();
 
   el("loading").classList.add("hidden");
   el("main").classList.remove("hidden");
 }
 
-function saveCache(){
+function saveTideCache(){
   localStorage.setItem(
-    CACHE_KEY,
+    TIDE_CACHE_KEY,
     JSON.stringify({
-      savedAt:dataUpdatedAt,
+      savedAt:tideUpdatedAt,
       points:serializePoints(points)
     })
   );
 }
 
-function useCache(){
+function saveWindCache(){
+  localStorage.setItem(
+    WIND_CACHE_KEY,
+    JSON.stringify({
+      savedAt:windUpdatedAt,
+      periods:serializeWind(windPeriods)
+    })
+  );
+}
+
+function useTideCache(){
   try{
     const cache=JSON.parse(
-      localStorage.getItem(CACHE_KEY) || "null"
+      localStorage.getItem(TIDE_CACHE_KEY) || "null"
     );
 
     if(
@@ -1267,7 +1753,7 @@ function useCache(){
       return false;
     }
 
-    if(Date.now()-cache.savedAt>CACHE_MAX_AGE){
+    if(Date.now()-cache.savedAt>TIDE_CACHE_MAX_AGE){
       return false;
     }
 
@@ -1294,9 +1780,8 @@ function useCache(){
     }
 
     points=cachedPoints;
-    dataUpdatedAt=Number(cache.savedAt);
+    tideUpdatedAt=Number(cache.savedAt);
 
-    render();
     return true;
 
   }catch(error){
@@ -1304,7 +1789,332 @@ function useCache(){
   }
 }
 
-async function refreshData(hadUsableData,manualRefresh){
+function useWindCache(){
+  try{
+    const cache=JSON.parse(
+      localStorage.getItem(WIND_CACHE_KEY) || "null"
+    );
+
+    if(
+      !cache ||
+      !cache.savedAt ||
+      !Array.isArray(cache.periods)
+    ){
+      return false;
+    }
+
+    const cacheAge=Date.now()-Number(cache.savedAt);
+
+    /*
+      Do not load extremely old forecast data.
+    */
+    if(cacheAge>WIND_FALLBACK_MAX_AGE){
+      return false;
+    }
+
+    const cachedPeriods=deserializeWind(cache.periods)
+      .filter(function(period){
+        return (
+          !Number.isNaN(period.start.getTime()) &&
+          !Number.isNaN(period.end.getTime()) &&
+          period.end>new Date()
+        );
+      });
+
+    if(!cachedPeriods.length){
+      return false;
+    }
+
+    /*
+      Cache-first behavior:
+      display saved wind immediately.
+    */
+    windPeriods=cachedPeriods;
+    windUpdatedAt=Number(cache.savedAt);
+
+    /*
+      If younger than one hour, automatic startup does not
+      need another NWS request.
+    */
+    windCacheFresh=
+      cacheAge<=WIND_CACHE_MAX_AGE;
+
+    if(!windCacheFresh){
+      weatherMessage=
+        "Showing saved wind while a fresh forecast loads.";
+    }
+
+    return true;
+
+  }catch(error){
+    return false;
+  }
+}
+
+async function fetchTides(){
+  const start=new Date();
+  start.setHours(0,0,0,0);
+  start.setDate(start.getDate()-1);
+
+  const end=new Date();
+  end.setHours(0,0,0,0);
+  end.setDate(end.getDate()+5);
+
+  const url=
+    "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"+
+    "?product=predictions"+
+    "&application=DeweyBoatTides"+
+    "&begin_date="+encodeURIComponent(apiDateTime(start))+
+    "&end_date="+encodeURIComponent(apiDateTime(end))+
+    "&datum=MLLW"+
+    "&station="+STATION+
+    "&time_zone=lst_ldt"+
+    "&units=english"+
+    "&interval=6"+
+    "&format=json";
+
+  const response=await fetch(url,{
+    cache:"no-store"
+  });
+
+  if(!response.ok){
+    throw new Error("NOAA tide request failed");
+  }
+
+  const data=await response.json();
+
+  if(!data.predictions || !data.predictions.length){
+    throw new Error(
+      data.error && data.error.message
+        ?data.error.message
+        :"No tide prediction data returned"
+    );
+  }
+
+  const newPoints=data.predictions
+    .map(function(point){
+      return {
+        time:parseNOAA(point.t),
+        value:Number(point.v)
+      };
+    })
+    .filter(function(point){
+      return (
+        Number.isFinite(point.value) &&
+        !Number.isNaN(point.time.getTime())
+      );
+    })
+    .sort(function(first,second){
+      return first.time-second.time;
+    });
+
+  if(newPoints.length<2){
+    throw new Error("Not enough valid tide data returned");
+  }
+
+  points=newPoints;
+  tideUpdatedAt=Date.now();
+  saveTideCache();
+}
+
+async function fetchNwsJson(url){
+  const response=await fetch(url,{
+    cache:"no-store",
+    headers:{
+      "Accept":"application/geo+json"
+    }
+  });
+
+  if(!response.ok){
+    throw new Error("NWS request failed");
+  }
+
+  return response.json();
+}
+
+function parseIsoDurationHours(value){
+  const match=String(value || "").match(
+    /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/
+  );
+
+  if(!match){
+    return 1;
+  }
+
+  const days=Number(match[1] || 0);
+  const hours=Number(match[2] || 0);
+  const minutes=Number(match[3] || 0);
+
+  return days*24+hours+minutes/60;
+}
+
+function parseValidTime(value){
+  const parts=String(value || "").split("/");
+  const start=new Date(parts[0]);
+  const hours=parseIsoDurationHours(parts[1]);
+
+  return {
+    start:start,
+    end:new Date(
+      start.getTime()+hours*60*60*1000
+    )
+  };
+}
+
+function convertGridSpeed(value,unitCode){
+  if(!Number.isFinite(Number(value))){
+    return null;
+  }
+
+  const number=Number(value);
+  const unit=String(unitCode || "").toLowerCase();
+
+  if(unit.indexOf("km_h")>=0 || unit.indexOf("km/h")>=0){
+    return number*0.621371;
+  }
+
+  if(unit.indexOf("m_s")>=0 || unit.indexOf("m/s")>=0){
+    return number*2.23694;
+  }
+
+  if(unit.indexOf("knot")>=0){
+    return number*1.15078;
+  }
+
+  return number;
+}
+
+function gridValueAt(property,time,converter){
+  if(
+    !property ||
+    !Array.isArray(property.values)
+  ){
+    return null;
+  }
+
+  for(let index=0;index<property.values.length;index++){
+    const item=property.values[index];
+    const range=parseValidTime(item.validTime);
+
+    if(time>=range.start && time<range.end){
+      return converter
+        ?converter(item.value,property.uom)
+        :Number(item.value);
+    }
+  }
+
+  return null;
+}
+
+async function fetchWind(){
+  const pointUrl=
+    "https://api.weather.gov/points/"+
+    DEWEY_LAT.toFixed(4)+
+    ","+
+    DEWEY_LON.toFixed(4);
+
+  const pointData=await fetchNwsJson(pointUrl);
+
+  if(
+    !pointData.properties ||
+    !pointData.properties.forecastHourly
+  ){
+    throw new Error("NWS Dewey Beach forecast point unavailable");
+  }
+
+  const hourlyUrl=pointData.properties.forecastHourly;
+  const gridUrl=pointData.properties.forecastGridData || "";
+
+  const requests=[
+    fetchNwsJson(hourlyUrl)
+  ];
+
+  if(gridUrl){
+    requests.push(
+      fetchNwsJson(gridUrl).catch(function(){
+        return null;
+      })
+    );
+  }
+
+  const responses=await Promise.all(requests);
+  const hourlyData=responses[0];
+  const gridData=responses[1];
+
+  if(
+    !hourlyData.properties ||
+    !Array.isArray(hourlyData.properties.periods)
+  ){
+    throw new Error("NWS hourly wind forecast unavailable");
+  }
+
+  const newPeriods=hourlyData.properties.periods
+    .map(function(period){
+      const start=new Date(period.startTime);
+      const end=new Date(period.endTime);
+
+      const speed=speedNumber(period.windSpeed);
+      const direction=period.windDirection || "";
+      const degrees=directionDegrees(direction);
+
+      let gust=null;
+      let gridDirection=degrees;
+
+      if(gridData && gridData.properties){
+        gust=gridValueAt(
+          gridData.properties.windGust,
+          start,
+          convertGridSpeed
+        );
+
+        const degreesValue=gridValueAt(
+          gridData.properties.windDirection,
+          start,
+          null
+        );
+
+        if(Number.isFinite(degreesValue)){
+          gridDirection=degreesValue;
+        }
+      }
+
+      return {
+        start:start,
+        end:end,
+        speed:speed,
+        direction:
+          direction ||
+          degreesDirection(gridDirection),
+        degrees:gridDirection,
+        gust:Number.isFinite(gust)
+          ?gust
+          :null
+      };
+    })
+    .filter(function(period){
+      return (
+        !Number.isNaN(period.start.getTime()) &&
+        !Number.isNaN(period.end.getTime()) &&
+        Number.isFinite(period.speed)
+      );
+    });
+
+  if(!newPeriods.length){
+    throw new Error("No usable NWS wind periods returned");
+  }
+
+  windPeriods=newPeriods;
+  windUpdatedAt=Date.now();
+  windCacheFresh=true;
+
+  saveWindCache();
+}
+
+async function refreshAll(
+  hadUsableTides,
+  manualRefresh,
+  forceWind
+){
   if(refreshInProgress){
     return;
   }
@@ -1312,125 +2122,131 @@ async function refreshData(hadUsableData,manualRefresh){
   refreshInProgress=true;
 
   const button=el("refreshButton");
+
   button.disabled=true;
-  button.textContent="Refreshing…";
+  button.textContent=
+    manualRefresh
+      ?"Refreshing…"
+      :"Updating…";
 
   el("refreshNotice").classList.add("hidden");
 
-  try{
-    /*
-      Start at midnight on the previous calendar day.
+  /*
+    On automatic startup:
+    - NOAA tides refresh in the background.
+    - NWS wind refreshes only if there is no fresh one-hour cache.
 
-      Because the NOAA predictions are shifted 180 minutes
-      after retrieval, this provides enough earlier data for
-      exact interpolation at the beginning of Today's card.
-    */
-    const start=new Date();
-    start.setHours(0,0,0,0);
-    start.setDate(start.getDate()-1);
+    On manual refresh:
+    - Both are always requested.
+  */
+  const shouldFetchWind=
+    forceWind ||
+    !windCacheFresh ||
+    !windPeriods.length;
 
-    /*
-      Request beyond the three displayed calendar days so a
-      late window can close without being cut off.
-    */
-    const end=new Date();
-    end.setHours(0,0,0,0);
-    end.setDate(end.getDate()+5);
+  const tidePromise=fetchTides();
 
-    const url=
-      "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"+
-      "?product=predictions"+
-      "&application=DeweyBoatTides"+
-      "&begin_date="+encodeURIComponent(apiDateTime(start))+
-      "&end_date="+encodeURIComponent(apiDateTime(end))+
-      "&datum=MLLW"+
-      "&station="+STATION+
-      "&time_zone=lst_ldt"+
-      "&units=english"+
-      "&interval=6"+
-      "&format=json";
+  const windPromise=
+    shouldFetchWind
+      ?fetchWind()
+      :Promise.resolve("fresh-cache");
 
-    const response=await fetch(url,{
-      cache:"no-store"
-    });
+  const results=await Promise.allSettled([
+    tidePromise,
+    windPromise
+  ]);
 
-    if(!response.ok){
-      throw new Error("NOAA request failed");
-    }
+  const tideResult=results[0];
+  const windResult=results[1];
 
-    const data=await response.json();
+  const windWasSkipped=
+    windResult.status==="fulfilled" &&
+    windResult.value==="fresh-cache";
 
-    if(!data.predictions || !data.predictions.length){
-      throw new Error(
-        data.error && data.error.message
-          ?data.error.message
-          :"No prediction data returned"
-      );
-    }
-
-    points=data.predictions
-      .map(function(point){
-        return {
-          time:parseNOAA(point.t),
-          value:Number(point.v)
-        };
-      })
-      .filter(function(point){
-        return (
-          Number.isFinite(point.value) &&
-          !Number.isNaN(point.time.getTime())
-        );
-      })
-      .sort(function(first,second){
-        return first.time-second.time;
-      });
-
-    if(points.length<2){
-      throw new Error("Not enough valid prediction data returned");
-    }
-
-    dataUpdatedAt=Date.now();
-
-    saveCache();
-    render();
-
+  if(tideResult.status==="fulfilled"){
     el("error").classList.add("hidden");
+  }else if(!hadUsableTides && !points.length){
+    el("loading").classList.add("hidden");
+    el("error").classList.remove("hidden");
 
-    if(manualRefresh){
-      el("refreshNotice").classList.remove("hidden");
-      el("refreshNotice").textContent=
-        "Tides refreshed successfully.";
-
-      setTimeout(function(){
-        el("refreshNotice").classList.add("hidden");
-      },2500);
-    }
-
-  }catch(error){
-    if(hadUsableData){
-      el("refreshNotice").classList.remove("hidden");
-      el("refreshNotice").textContent=
-        "Refresh failed · showing saved tides.";
-    }else{
-      el("loading").classList.add("hidden");
-      el("error").classList.remove("hidden");
-      el("error").textContent=
-        "Could not load NOAA tide predictions. "+
-        "Refresh the page. "+
-        error.message;
-    }
-
-  }finally{
-    refreshInProgress=false;
-    button.disabled=false;
-    button.textContent="Refresh";
+    el("error").textContent=
+      "Could not load NOAA tide predictions. "+
+      "Refresh the page. "+
+      tideResult.reason.message;
   }
+
+  if(windWasSkipped){
+    weatherMessage="";
+  }else if(windResult.status==="fulfilled"){
+    weatherMessage="";
+  }else if(windPeriods.length){
+    weatherMessage=
+      "Wind refresh failed. Showing the most recent saved forecast.";
+  }else{
+    weatherMessage=
+      "Wind forecast is temporarily unavailable. Tide windows are still available.";
+  }
+
+  if(points.length){
+    render();
+  }
+
+  if(manualRefresh){
+    el("refreshNotice").classList.remove("hidden");
+
+    if(
+      tideResult.status==="fulfilled" &&
+      windResult.status==="fulfilled"
+    ){
+      el("refreshNotice").textContent=
+        "Tides and wind refreshed successfully.";
+    }else if(tideResult.status==="fulfilled"){
+      el("refreshNotice").textContent=
+        "Tides refreshed · wind unavailable.";
+    }else if(windResult.status==="fulfilled"){
+      el("refreshNotice").textContent=
+        "Wind refreshed · showing saved tides.";
+    }else{
+      el("refreshNotice").textContent=
+        "Refresh failed · showing saved information.";
+    }
+
+    setTimeout(function(){
+      el("refreshNotice").classList.add("hidden");
+    },3000);
+  }
+
+  refreshInProgress=false;
+  button.disabled=false;
+  button.textContent="Refresh";
 }
 
-const hadCache=useCache();
+/*
+  CACHE-FIRST STARTUP
+
+  1. Read saved tides and wind.
+  2. Render immediately if saved tides are usable.
+  3. Start the clock.
+  4. Refresh tides quietly in the background.
+  5. Refresh wind only when its saved forecast is over one hour old.
+*/
+
+const hadTideCache=useTideCache();
+const hadWindCache=useWindCache();
+
+if(hadTideCache){
+  render();
+}
 
 startClock();
-refreshData(hadCache,false);
+
+setTimeout(function(){
+  refreshAll(
+    hadTideCache,
+    false,
+    false
+  );
+},0);
 
 window.addEventListener("resize",function(){
   if(points.length){
