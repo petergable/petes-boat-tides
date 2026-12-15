@@ -331,6 +331,10 @@ function drawChart(){
  for(let t=new Date(h0.getTime()+HR);t<end;t=new Date(t.getTime()+HR)){
   if(t.getHours()%4===0){c.fillStyle="#5b7081";c.fillText(hrLabel(t),X(t),H-B+8)}
  }
+ c.save();c.beginPath();c.rect(L,T,W-L-R,Math.max(0,Y(threshold)-T));c.clip();
+ c.fillStyle="rgba(5,150,105,.25)";c.beginPath();c.moveTo(X(vis[0].time),Y(mn));
+ vis.forEach(p=>c.lineTo(X(p.time),Y(p.value)));
+ c.lineTo(X(vis[vis.length-1].time),Y(mn));c.closePath();c.fill();c.restore();
  c.setLineDash([6,4]);c.strokeStyle="#059669";c.lineWidth=1.5;c.beginPath();c.moveTo(L,Y(threshold));c.lineTo(W-R,Y(threshold));c.stroke();c.setLineDash([]);
  c.strokeStyle="#0369a1";c.lineWidth=2.5;c.lineJoin="round";c.beginPath();
  vis.forEach((p,i)=>{i?c.lineTo(X(p.time),Y(p.value)):c.moveTo(X(p.time),Y(p.value))});c.stroke();
@@ -465,4 +469,3 @@ addEventListener("resize",()=>{if(points.length)drawChart()});
 </script>
 </body>
 </html>
- 
