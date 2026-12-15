@@ -1,228 +1,228 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#071827">
-<title>Dewey Boat Tides</title>
-<link rel="apple-touch-icon" href="BlueAyes_B%20logo.png">
 
-<style>
+
+
+
+
+
+Dewey Boat Tides
+
+
+
 :root{
-  --bg:#071827;
-  --card:#102638;
-  --line:#28465b;
-  --text:#f5fbff;
-  --muted:#94a3b8;
-  --blue:#9bdff5;
-  --green:#34d399;
-  --green-light:#b8f5da;
-  --greenbg:#143d33;
-  --amber:#fbbf24;
-  --red:#ff737c;
-  --red-light:#ffc2c7;
+ --bg:#071827;
+ --card:#102638;
+ --line:#28465b;
+ --text:#f5fbff;
+ --muted:#94a3b8;
+ --blue:#9bdff5;
+ --green:#34d399;
+ --green-light:#b8f5da;
+ --greenbg:#143d33;
+ --amber:#fbbf24;
+ --red:#ff737c;
+ --red-light:#ffc2c7;
 }
 
 *{box-sizing:border-box}
 
 body{
-  margin:0;
-  background:linear-gradient(#071827,#0b2131);
-  color:var(--text);
-  font-family:system-ui,-apple-system,Segoe UI,sans-serif;
+ margin:0;
+ background:linear-gradient(#071827,#0b2131);
+ color:var(--text);
+ font-family:system-ui,-apple-system,Segoe UI,sans-serif;
 }
 
 .wrap{
-  max-width:900px;
-  margin:auto;
-  padding:18px 15px 45px;
+ max-width:900px;
+ margin:auto;
+ padding:18px 15px 45px;
 }
 
 .top{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:12px;
+ display:flex;
+ justify-content:space-between;
+ align-items:flex-start;
+ gap:12px;
 }
 
 .headerButtons{
-  display:flex;
-  gap:7px;
-  flex-wrap:wrap;
-  justify-content:flex-end;
+ display:flex;
+ gap:7px;
+ flex-wrap:wrap;
+ justify-content:flex-end;
 }
 
 .eyebrow{
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:.12em;
-  color:#7dd3fc;
+ font-size:12px;
+ font-weight:800;
+ letter-spacing:.12em;
+ color:#7dd3fc;
 }
 
 h1{
-  font-size:29px;
-  margin:2px 0;
+ font-size:29px;
+ margin:2px 0;
 }
 
 .sub,.muted{
-  color:var(--muted);
-  font-size:13px;
+ color:var(--muted);
+ font-size:13px;
 }
 
 .timeStatus{
-  color:#8ca3b2;
-  font-size:11px;
-  line-height:1.45;
-  margin-top:4px;
+ color:#8ca3b2;
+ font-size:11px;
+ line-height:1.45;
+ margin-top:4px;
 }
 
 .timeStatus.stale{
-  color:var(--amber);
+ color:var(--amber);
 }
 
 .card{
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:18px;
+ background:var(--card);
+ border:1px solid var(--line);
+ border-radius:18px;
 }
 
 .status{
-  margin-top:16px;
-  padding:16px;
+ margin-top:16px;
+ padding:16px;
 }
 
 .status.open{
-  background:#123d34;
-  border-color:#2a8f6b;
+ background:#123d34;
+ border-color:#2a8f6b;
 }
 
 .status.closed{
-  background:#39262b;
-  border-color:#8a4850;
+ background:#39262b;
+ border-color:#8a4850;
 }
 
 .statusTitle{
-  font-size:26px;
-  font-weight:850;
-  margin-top:4px;
+ font-size:26px;
+ font-weight:850;
+ margin-top:4px;
 }
 
 .metrics{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-  margin-top:12px;
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:8px;
+ margin-top:12px;
 }
 
 .metric{
-  min-width:0;
-  background:rgba(0,0,0,.2);
-  border-radius:12px;
-  padding:11px;
+ min-width:0;
+ background:rgba(0,0,0,.2);
+ border-radius:12px;
+ padding:11px;
 }
 
 .metric b{
-  display:block;
-  font-size:20px;
-  margin-top:2px;
+ display:block;
+ font-size:20px;
+ margin-top:2px;
 }
 
 .metricDetail{
-  color:#b8c8d3;
-  font-size:12px;
-  margin-top:3px;
+ color:#b8c8d3;
+ font-size:12px;
+ margin-top:3px;
 }
 
 button{
-  font:inherit;
-  color:white;
-  background:#1e3444;
-  border:1px solid #345267;
-  border-radius:999px;
-  padding:9px 13px;
-  cursor:pointer;
+ font:inherit;
+ color:white;
+ background:#1e3444;
+ border:1px solid #345267;
+ border-radius:999px;
+ padding:9px 13px;
+ cursor:pointer;
 }
 
 button:disabled{
-  opacity:.65;
-  cursor:default;
+ opacity:.65;
+ cursor:default;
 }
 
 button:focus-visible,
 input:focus-visible{
-  outline:3px solid #7dd3fc;
-  outline-offset:2px;
+ outline:3px solid #7dd3fc;
+ outline-offset:2px;
 }
 
 .settings{
-  margin-top:10px;
-  padding:13px;
-  background:#0c2130;
-  border:1px solid #345267;
-  border-radius:14px;
+ margin-top:10px;
+ padding:13px;
+ background:#0c2130;
+ border:1px solid #345267;
+ border-radius:14px;
 }
 
 .settingHelp{
-  color:var(--muted);
-  font-size:12px;
-  margin-top:4px;
+ color:var(--muted);
+ font-size:12px;
+ margin-top:4px;
 }
 
 .hidden{
-  display:none!important;
+ display:none!important;
 }
 
 input{
-  width:100%;
+ width:100%;
 }
 
 .settingrow{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  margin-top:8px;
+ display:flex;
+ align-items:center;
+ gap:12px;
+ margin-top:8px;
 }
 
 .settingrow strong{
-  min-width:118px;
-  color:var(--green);
-  text-align:right;
+ min-width:118px;
+ color:var(--green);
+ text-align:right;
 }
 
 .sectionHead{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-end;
-  gap:8px;
-  margin-top:22px;
-  margin-bottom:8px;
+ display:flex;
+ justify-content:space-between;
+ align-items:flex-end;
+ gap:8px;
+ margin-top:22px;
+ margin-bottom:8px;
 }
 
 .sectionHead h2{
-  font-size:21px;
-  margin:0;
+ font-size:21px;
+ margin:0;
 }
 
 .chartLegend{
-  display:flex;
-  gap:11px;
-  flex-wrap:wrap;
-  justify-content:flex-end;
-  font-size:11px;
-  font-weight:800;
+ display:flex;
+ gap:11px;
+ flex-wrap:wrap;
+ justify-content:flex-end;
+ font-size:11px;
+ font-weight:800;
 }
 
 .legendItem{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
 }
 
 .legendDot{
-  width:9px;
-  height:9px;
-  border-radius:50%;
-  display:inline-block;
+ width:9px;
+ height:9px;
+ border-radius:50%;
+ display:inline-block;
 }
 
 .legendDot.open{background:var(--green)}
@@ -231,282 +231,281 @@ input{
 .closeLegend{color:var(--red)}
 
 .chart{
-  height:310px;
-  background:#112b3d;
-  border-radius:15px;
-  overflow:hidden;
+ height:310px;
+ background:#112b3d;
+ border-radius:15px;
+ overflow:hidden;
 }
 
 canvas{
-  width:100%;
-  height:100%;
+ width:100%;
+ height:100%;
 }
 
 .windows{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
-  align-items:start;
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px;
+ align-items:start;
 }
 
 .dayCard{
-  padding:14px;
-  min-width:0;
+ padding:14px;
+ min-width:0;
 }
 
 .dayTitle{
-  font-size:17px;
-  font-weight:850;
+ font-size:17px;
+ font-weight:850;
 }
 
 .dayDate{
-  color:var(--muted);
-  font-size:12px;
-  margin-top:2px;
+ color:var(--muted);
+ font-size:12px;
+ margin-top:2px;
 }
 
 .window{
-  margin-top:10px;
-  background:var(--greenbg);
-  border-left:4px solid var(--green);
-  border-radius:11px;
-  padding:11px;
+ margin-top:10px;
+ background:var(--greenbg);
+ border-left:4px solid var(--green);
+ border-radius:11px;
+ padding:11px;
 }
 
 .window.current{
-  background:#18493d;
-  box-shadow:
-    inset 0 0 0 1px rgba(110,231,183,.55),
-    0 0 18px rgba(52,211,153,.08);
+ background:#18493d;
+ box-shadow:
+ inset 0 0 0 1px rgba(110,231,183,.55),
+ 0 0 18px rgba(52,211,153,.08);
 }
 
 .windowBadge{
-  display:inline-block;
-  margin-bottom:6px;
-  padding:3px 7px;
-  color:#06231b;
-  background:var(--green);
-  border-radius:999px;
-  font-size:10px;
-  font-weight:900;
-  letter-spacing:.08em;
+ display:inline-block;
+ margin-bottom:6px;
+ padding:3px 7px;
+ color:#06231b;
+ background:var(--green);
+ border-radius:999px;
+ font-size:10px;
+ font-weight:900;
+ letter-spacing:.08em;
 }
 
 .windowTime{
-  font-size:15px;
-  font-weight:850;
+ font-size:15px;
+ font-weight:850;
 }
 
 .windowDuration{
-  color:#a7f3d0;
-  font-size:12px;
-  margin-top:4px;
+ color:#a7f3d0;
+ font-size:12px;
+ margin-top:4px;
 }
 
 .windowWind{
-  display:flex;
-  align-items:flex-start;
-  gap:7px;
-  padding-top:8px;
-  margin-top:8px;
-  border-top:1px solid rgba(167,243,208,.16);
-  color:#d5e8f2;
-  font-size:12px;
+ display:flex;
+ align-items:flex-start;
+ gap:7px;
+ padding-top:8px;
+ margin-top:8px;
+ border-top:1px solid rgba(167,243,208,.16);
+ color:#d5e8f2;
+ font-size:12px;
 }
 
 .windIcon{
-  color:#7dd3fc;
-  font-size:15px;
+ color:#7dd3fc;
+ font-size:15px;
 }
 
 .windSecondary{
-  color:#9fb3c1;
-  font-size:11px;
-  margin-top:2px;
+ color:#9fb3c1;
+ font-size:11px;
+ margin-top:2px;
 }
 
 /*
-  Sustained wind reaches 15 mph or higher.
-  Gusts do NOT activate this warning.
+ Sustained wind reaches 15 mph or higher.
+ Gusts do NOT activate this warning.
 */
 .windWarning{
-  color:var(--amber);
-  font-weight:850;
+ color:var(--amber);
+ font-weight:850;
 }
 
 .windWarningIcon{
-  color:var(--amber);
+ color:var(--amber);
 }
 
 .windUnavailable{
-  color:#8095a4;
+ color:#8095a4;
 }
 
 .weatherNote{
-  color:#718899;
-  font-size:11px;
-  margin-top:9px;
+ color:#718899;
+ font-size:11px;
+ margin-top:9px;
 }
 
 .error{
-  margin-top:15px;
-  background:#40252b;
-  border:1px solid #a64f59;
-  padding:13px;
-  border-radius:13px;
+ margin-top:15px;
+ background:#40252b;
+ border:1px solid #a64f59;
+ padding:13px;
+ border-radius:13px;
 }
 
 .refreshNotice{
-  margin-top:10px;
-  font-size:12px;
-  color:var(--amber);
+ margin-top:10px;
+ font-size:12px;
+ color:var(--amber);
 }
 
 footer{
-  color:#718899;
-  font-size:11px;
-  line-height:1.45;
-  margin-top:16px;
+ color:#718899;
+ font-size:11px;
+ line-height:1.45;
+ margin-top:16px;
 }
 
 @media(max-width:650px){
-  .windows{
-    grid-template-columns:1fr;
-  }
+ .windows{
+ grid-template-columns:1fr;
+ }
 
-  .headerButtons{
-    max-width:165px;
-  }
+ .headerButtons{
+ max-width:165px;
+ }
 
-  .chartLegend{
-    max-width:150px;
-  }
+ .chartLegend{
+ max-width:150px;
+ }
 }
-</style>
-</head>
 
-<body>
 
-<div class="wrap">
 
-<div class="top">
 
-<div>
-<div class="eyebrow">DEWEY BEACH</div>
-<h1>Boat Tides</h1>
-<div class="sub">Estimated at boat slip · Indian River Inlet +180 min</div>
-<div id="timeStatus" class="timeStatus"></div>
-</div>
 
-<div class="headerButtons">
-<button id="refreshButton" type="button">Refresh</button>
-<button id="settingsButton" type="button">Settings</button>
-</div>
 
-</div>
 
-<div id="settings" class="settings hidden">
 
-<strong>Boat threshold</strong>
 
-<div class="settingHelp">
+
+DEWEY BEACH
+Boat Tides
+Estimated at boat slip · Indian River Inlet +180 min
+
+
+
+
+Refresh
+Settings
+
+
+
+
+
+
+Boat threshold
+
+
 Predicted water level above MLLW. This is not yet the actual measured depth at the boat slip.
-</div>
 
-<div class="settingrow">
+
+
 <input
-  id="depth"
-  type="range"
-  min="0.5"
-  max="3"
-  step="0.1"
-  value="1.6"
->
-<strong id="depthValue">1.6 ft MLLW</strong>
-</div>
+ id="depth"
+ type="range"
+ min="0.5"
+ max="3"
+ step="0.1"
+ value="1.6"
+1.6 ft MLLW
 
-</div>
 
-<div id="refreshNotice" class="refreshNotice hidden"></div>
 
-<div id="loading" class="muted" style="margin-top:20px">
+
+
+
+
 Loading tide and wind forecasts...
-</div>
 
-<div id="error" class="error hidden"></div>
 
-<div id="main" class="hidden">
 
-<section id="status" class="card status">
 
-<div class="eyebrow">RIGHT NOW</div>
-<div id="statusTitle" class="statusTitle"></div>
 
-<div class="metrics">
 
-<div class="metric">
-<span class="muted">PREDICTED LEVEL</span>
-<b id="currentLevel"></b>
-<div class="metricDetail">Above MLLW</div>
-</div>
 
-<div class="metric">
-<span id="nextLabel" class="muted"></span>
-<b id="nextTime"></b>
-<div id="nextCountdown" class="metricDetail"></div>
-</div>
 
-</div>
+RIGHT NOW
 
-</section>
 
-<div class="sectionHead">
 
-<div>
-<h2>Next 24 Hours</h2>
-<div id="timeRange" class="muted"></div>
-</div>
 
-<div class="chartLegend">
 
-<span class="legendItem openLegend">
-<span class="legendDot open"></span>
+PREDICTED LEVEL
+<b></b>
+Above MLLW
+
+
+
+
+<b></b>
+
+
+
+
+
+
+
+
+
+
+Next 24 Hours
+
+
+
+
+
+
+
 OPEN
-</span>
 
-<span class="legendItem closeLegend">
-<span class="legendDot close"></span>
+
+
+
 CLOSE
-</span>
 
-</div>
 
-</div>
 
-<div class="chart">
-<canvas id="chart"></canvas>
-</div>
 
-<div class="sectionHead">
-<h2>Boat Windows · Today + 2 Days</h2>
-</div>
 
-<div id="windows" class="windows"></div>
 
-<div id="weatherNote" class="weatherNote hidden"></div>
 
-</div>
 
-<footer>
+
+
+
+Boat Windows · Today + 2 Days
+
+
+
+
+
+
+
+
+
 Tide source: NOAA Indian River Inlet station 8558690 · MLLW · Predictions shifted 180 minutes later.
 Wind source: National Weather Service hourly forecast for Dewey Beach.
 The 1.6 ft setting is the current planning threshold above MLLW, not actual boat-slip depth.
 Weather, wind, atmospheric pressure and local conditions can cause actual water levels to differ from predictions.
-</footer>
 
-</div>
 
-<script>
+
+
+
 (function(){
 
 const STATION="8558690";
@@ -698,41 +697,7 @@ const totalMinutes=Math.max(
 Math.ceil((end-start)/60000)
 );
 
-if(totalMinutes<60){
-return "in "+totalMinutes+" min";
-}
-
-const hours=Math.floor(totalMinutes/60);
-const minutes=totalMinutes%60;
-
-if(minutes===0){
-return "in "+hours+(hours===1 ? " hr" : " hrs");
-}
-
-return "in "+
-hours+
-(hours===1 ? " hr " : " hrs ")+
-minutes+
-" min";
-}
-
-function updateTimeStatus(){
-
-const now=new Date();
-
-let text="Now "+timeText(now);
-
-if(tideUpdatedAt){
-text+=" · Tides "+timeText(new Date(tideUpdatedAt));
-}
-
-if(windUpdatedAt){
-text+=" · Wind "+timeText(new Date(windUpdatedAt));
-}
-
-const staleTides=
-tideUpdatedAt &&
-Date.now()-tideUpdatedAt>6*60*60*1000;
+if(totalMinutes6*60*60*1000;
 
 const staleWind=
 windUpdatedAt &&
@@ -854,14 +819,7 @@ if(!points.length){
 return NaN;
 }
 
-if(time<=points[0].time){
-return points[0].value;
-}
-
-const lastPoint=
-points[points.length-1];
-
-if(time>=lastPoint.time){
+if(time=lastPoint.time){
 return lastPoint.value;
 }
 
@@ -948,24 +906,12 @@ index++
 const first=points[index-1];
 const second=points[index];
 
-if(second.time<start){
-continue;
-}
-
-if(first.time>end){
+if(second.timeend){
 break;
 }
 
 const segmentStart=
-first.time<start
-?{
-time:new Date(start),
-value:valueAt(start)
-}
-:first;
-
-const segmentEnd=
-second.time>end
+first.timeend
 ?{
 time:new Date(end),
 value:valueAt(end)
@@ -973,8 +919,7 @@ value:valueAt(end)
 :second;
 
 if(
-segmentEnd.time<start ||
-segmentStart.time>end
+segmentEnd.timeend
 ){
 continue;
 }
@@ -1028,26 +973,7 @@ previousState
 
 if(
 event.time>=start &&
-event.time<=end
-){
-
-result.push(event);
-
-}
-
-previousState=
-event.open;
-
-}
-
-}else{
-
-previousState=
-secondAbove;
-
-}
-
-if(second.time>=end){
+event.time=end){
 break;
 }
 
@@ -1238,172 +1164,8 @@ cosTotal/usable.length
 180/
 Math.PI;
 
-if(degrees<0){
-degrees+=360;
-}
-
-return degrees;
-}
-
-function windForWindow(start,end){
-
-const matching=
-windPeriods.filter(
-function(period){
-
-return (
-period.end>start &&
-period.start<end
-);
-
-}
-);
-
-if(!matching.length){
-return null;
-}
-
-const speeds=
-matching
-.map(function(period){
-return period.speed;
-})
-.filter(Number.isFinite);
-
-const gusts=
-matching
-.map(function(period){
-return period.gust;
-})
-.filter(Number.isFinite);
-
-const degrees=
-matching
-.map(function(period){
-return period.degrees;
-})
-.filter(Number.isFinite);
-
-const minimumSpeed=
-speeds.length
-?Math.round(
-Math.min.apply(null,speeds)
-)
-:null;
-
-const maximumSpeed=
-speeds.length
-?Math.round(
-Math.max.apply(null,speeds)
-)
-:null;
-
-const maximumGust=
-gusts.length
-?Math.round(
-Math.max.apply(null,gusts)
-)
-:null;
-
-const averageDegrees=
-circularAverage(degrees);
-
-const direction=
-degreesDirection(
-averageDegrees
-);
-
-return {
-minimumSpeed:minimumSpeed,
-maximumSpeed:maximumSpeed,
-maximumGust:maximumGust,
-direction:direction,
-degrees:averageDegrees
-};
-
-}
-
-function windSpeedText(wind){
-
-if(
-wind.minimumSpeed===null ||
-wind.maximumSpeed===null
-){
-return "";
-}
-
-if(
-wind.minimumSpeed===
-wind.maximumSpeed
-){
-
-return wind.minimumSpeed+
-" mph";
-
-}
-
-return wind.minimumSpeed+
-"–"+
-wind.maximumSpeed+
-" mph";
-}
-
-function drawChart(){
-
-const canvas=el("chart");
-
-const width=
-canvas.parentElement.clientWidth;
-
-const height=310;
-
-const ratio=
-window.devicePixelRatio || 1;
-
-canvas.style.width=
-width+"px";
-
-canvas.style.height=
-height+"px";
-
-canvas.width=
-Math.round(width*ratio);
-
-canvas.height=
-Math.round(height*ratio);
-
-const context=
-canvas.getContext("2d");
-
-context.setTransform(
-ratio,0,0,ratio,0,0
-);
-
-const left=50;
-const right=10;
-const top=18;
-const bottom=34;
-
-const now=new Date();
-
-const end=
-new Date(
-now.getTime()+
-24*60*60*1000
-);
-
-const visible=[
-{
-time:new Date(now),
-value:valueAt(now)
-}
-];
-
-points.forEach(
-function(point){
-
-if(
-point.time>now &&
+if(degreesstart &&
+period.startnow &&
 point.time<end
 ){
 visible.push(point);
@@ -1470,440 +1232,7 @@ context.textAlign=
 
 for(
 let value=minimum;
-value<=maximum;
-value++
-){
-
-const y=
-yPosition(value);
-
-context.strokeStyle=
-"rgba(203,213,225,.13)";
-
-context.lineWidth=1;
-
-context.beginPath();
-
-context.moveTo(
-left,
-y
-);
-
-context.lineTo(
-width-right,
-y
-);
-
-context.stroke();
-
-context.fillStyle=
-"#94a3b8";
-
-context.fillText(
-value.toFixed(1)+"′",
-left-7,
-y+4
-);
-
-}
-
-const thresholdY=
-yPosition(threshold);
-
-const changes=
-crossings(
-now,
-end
-);
-
-const thresholdSections=[];
-
-let sectionStart=
-new Date(now);
-
-let sectionOpen=
-isAtOrAbove(
-valueAt(now)
-);
-
-changes.forEach(
-function(change){
-
-thresholdSections.push({
-start:new Date(sectionStart),
-end:new Date(change.time),
-open:sectionOpen
-});
-
-sectionStart=
-new Date(change.time);
-
-sectionOpen=
-change.open;
-
-}
-);
-
-thresholdSections.push({
-start:new Date(sectionStart),
-end:new Date(end),
-open:sectionOpen
-});
-
-context.lineWidth=2;
-
-context.setLineDash(
-[7,6]
-);
-
-thresholdSections.forEach(
-function(section){
-
-context.strokeStyle=
-section.open
-?"#34d399"
-:"#ff737c";
-
-context.beginPath();
-
-context.moveTo(
-xPosition(section.start),
-thresholdY
-);
-
-context.lineTo(
-xPosition(section.end),
-thresholdY
-);
-
-context.stroke();
-
-}
-);
-
-context.setLineDash([]);
-
-context.fillStyle=
-isAtOrAbove(valueAt(now))
-?"#6ee7b7"
-:"#ff9da4";
-
-context.font=
-"bold 11px system-ui";
-
-context.textAlign=
-"right";
-
-context.fillText(
-threshold.toFixed(1)+"′",
-left-7,
-thresholdY+4
-);
-
-/* Green usable area */
-
-context.save();
-
-context.beginPath();
-
-context.rect(
-left,
-top,
-plotWidth,
-Math.max(
-0,
-thresholdY-top
-)
-);
-
-context.clip();
-
-context.beginPath();
-
-context.moveTo(
-xPosition(
-visible[0].time
-),
-thresholdY
-);
-
-visible.forEach(
-function(point){
-
-context.lineTo(
-xPosition(point.time),
-yPosition(point.value)
-);
-
-}
-);
-
-context.lineTo(
-xPosition(
-visible[
-visible.length-1
-].time
-),
-thresholdY
-);
-
-context.closePath();
-
-context.fillStyle=
-"rgba(52,211,153,.42)";
-
-context.fill();
-
-context.restore();
-
-/* Tide curve */
-
-context.strokeStyle=
-"#9bdff5";
-
-context.lineWidth=3;
-
-context.beginPath();
-
-visible.forEach(
-function(point,index){
-
-if(index===0){
-
-context.moveTo(
-xPosition(point.time),
-yPosition(point.value)
-);
-
-}else{
-
-context.lineTo(
-xPosition(point.time),
-yPosition(point.value)
-);
-
-}
-
-}
-);
-
-context.stroke();
-
-/* OPEN / CLOSE markers */
-
-context.textAlign=
-"center";
-
-changes.forEach(
-function(change){
-
-const x=
-xPosition(change.time);
-
-const eventColor=
-change.open
-?"#34d399"
-:"#ff737c";
-
-const eventTextColor=
-change.open
-?"#b8f5da"
-:"#ffc2c7";
-
-context.fillStyle=
-"#ffffff";
-
-context.strokeStyle=
-eventColor;
-
-context.lineWidth=3;
-
-context.beginPath();
-
-context.arc(
-x,
-thresholdY,
-6,
-0,
-Math.PI*2
-);
-
-context.fill();
-context.stroke();
-
-const labelY=
-thresholdY+
-(change.open ? -24 : 29);
-
-context.fillStyle=
-"#ffffff";
-
-context.font=
-"bold 10px system-ui";
-
-context.fillText(
-change.open
-?"OPEN"
-:"CLOSE",
-x,
-labelY
-);
-
-context.fillStyle=
-eventTextColor;
-
-context.font=
-"9px system-ui";
-
-context.fillText(
-timeText(change.time),
-x,
-labelY+11
-);
-
-}
-);
-
-/* Time axis */
-
-const sixHours=
-new Date(
-now.getTime()+
-6*60*60*1000
-);
-
-const twelveHours=
-new Date(
-now.getTime()+
-12*60*60*1000
-);
-
-const eighteenHours=
-new Date(
-now.getTime()+
-18*60*60*1000
-);
-
-const ticks=[
-["NOW",now],
-[timeText(sixHours),sixHours],
-[timeText(twelveHours),twelveHours],
-[timeText(eighteenHours),eighteenHours],
-[timeText(end),end]
-];
-
-context.fillStyle=
-"#94a3b8";
-
-context.font=
-"10px system-ui";
-
-ticks.forEach(
-function(item,index){
-
-let x=
-xPosition(item[1]);
-
-if(index===0){
-
-context.textAlign="left";
-x=left;
-
-}else if(
-index===
-ticks.length-1
-){
-
-context.textAlign="right";
-x=width-right;
-
-}else{
-
-context.textAlign="center";
-
-}
-
-context.fillText(
-item[0],
-x,
-height-9
-);
-
-}
-);
-}
-
-function createWindBlock(
-windowStart,
-windowEnd
-){
-
-const wind=
-windForWindow(
-windowStart,
-windowEnd
-);
-
-const block=
-document.createElement("div");
-
-block.className=
-"windowWind";
-
-const icon=
-document.createElement("span");
-
-icon.className=
-"windIcon";
-
-const content=
-document.createElement("div");
-
-if(!wind){
-
-icon.textContent="◌";
-
-const unavailable=
-document.createElement("div");
-
-unavailable.className=
-"windUnavailable";
-
-unavailable.textContent=
-"Wind forecast unavailable";
-
-content.appendChild(
-unavailable
-);
-
-}else{
-
-icon.textContent=
-windArrow(
-wind.degrees
-);
-
-const main=
-document.createElement("div");
-
-const speedText=
-windSpeedText(wind);
-
-const directionText=
-wind.direction
-?wind.direction+" · "
-:"";
-
-/*
-  AMBER WIND WARNING
-
-  Triggered only by sustained forecast wind.
-
-  Gusts do not affect the warning.
-*/
-const windWarning=
-wind.maximumSpeed!==null &&
-wind.maximumSpeed>=WIND_WARNING_MPH;
+value=WIND_WARNING_MPH;
 
 if(windWarning){
 
@@ -1982,33 +1311,8 @@ calculationEnd
 
 for(
 let dayIndex=0;
-dayIndex<3;
-dayIndex++
-){
-
-const dayStart=
-new Date(today);
-
-dayStart.setDate(
-dayStart.getDate()+
-dayIndex
-);
-
-const nextDay=
-new Date(dayStart);
-
-nextDay.setDate(
-nextDay.getDate()+1
-);
-
-const dayWindows=
-allWindows.filter(
-function(window){
-
-return (
-window[0]>=dayStart &&
-window[0]<nextDay &&
-window[1]>now
+dayIndex=dayStart &&
+window[0]now
 );
 
 }
@@ -2198,147 +1502,7 @@ holder.appendChild(card);
 
 function render(){
 
-if(points.length<2){
-return;
-}
-
-const now=
-new Date();
-
-const level=
-valueAt(now);
-
-const open=
-isAtOrAbove(level);
-
-el("status").className=
-"card status "+
-(open ? "open" : "closed");
-
-el("statusTitle").textContent=
-open
-?"✓ BOAT WINDOW OPEN"
-:"BOAT WINDOW CLOSED";
-
-el("currentLevel").textContent=
-level.toFixed(2)+" ft";
-
-const future=
-new Date(
-now.getTime()+
-72*60*60*1000
-);
-
-const nextChange=
-crossings(
-now,
-future
-)[0];
-
-el("nextLabel").textContent=
-open
-?"CLOSES"
-:"NEXT OPENS";
-
-el("nextTime").textContent=
-nextChange
-?timeText(
-nextChange.time
-)
-:"—";
-
-el("nextCountdown").textContent=
-nextChange
-?(
-open
-?durationText(
-now,
-nextChange.time
-)+" remaining"
-:countdownText(
-now,
-nextChange.time
-)
-)
-:"";
-
-const graphEnd=
-new Date(
-now.getTime()+
-24*60*60*1000
-);
-
-el("timeRange").textContent=
-timeText(now)+
-" "+
-dayText(now)+
-" → "+
-timeText(graphEnd)+
-" "+
-dayText(graphEnd);
-
-drawChart();
-renderDayCards(now);
-updateTimeStatus();
-updateWeatherNote();
-
-el("loading").
-classList.add("hidden");
-
-el("main").
-classList.remove("hidden");
-}
-
-function saveTideCache(){
-
-localStorage.setItem(
-TIDE_CACHE_KEY,
-JSON.stringify({
-savedAt:tideUpdatedAt,
-points:serializePoints(
-points
-)
-})
-);
-}
-
-function saveWindCache(){
-
-localStorage.setItem(
-WIND_CACHE_KEY,
-JSON.stringify({
-savedAt:windUpdatedAt,
-periods:serializeWind(
-windPeriods
-)
-})
-);
-}
-
-function useTideCache(){
-
-try{
-
-const cache=
-JSON.parse(
-localStorage.getItem(
-TIDE_CACHE_KEY
-) || "null"
-);
-
-if(
-!cache ||
-!cache.savedAt ||
-!Array.isArray(
-cache.points
-)
-){
-return false;
-}
-
-if(
-Date.now()-
-cache.savedAt>
+if(points.length
 TIDE_CACHE_MAX_AGE
 ){
 return false;
@@ -2350,90 +1514,9 @@ cache.points
 );
 
 if(
-cachedPoints.length<2
-){
-return false;
-}
-
-const coverageStart=
-cachedPoints[0].time;
-
-const coverageEnd=
-cachedPoints[
-cachedPoints.length-1
-].time;
-
-const requiredStart=
-new Date();
-
-requiredStart.setHours(
-0,0,0,0
-);
-
-const requiredEnd=
-new Date(
-requiredStart
-);
-
-requiredEnd.setDate(
-requiredEnd.getDate()+4
-);
-
-if(
-coverageStart>
+cachedPoints.length
 requiredStart ||
-coverageEnd<
-requiredEnd
-){
-return false;
-}
-
-points=
-cachedPoints;
-
-tideUpdatedAt=
-Number(
-cache.savedAt
-);
-
-return true;
-
-}catch(error){
-
-return false;
-
-}
-}
-
-function useWindCache(){
-
-try{
-
-const cache=
-JSON.parse(
-localStorage.getItem(
-WIND_CACHE_KEY
-) || "null"
-);
-
-if(
-!cache ||
-!cache.savedAt ||
-!Array.isArray(
-cache.periods
-)
-){
-return false;
-}
-
-const cacheAge=
-Date.now()-
-Number(
-cache.savedAt
-);
-
-if(
-cacheAge>
+coverageEnd
 WIND_FALLBACK_MAX_AGE
 ){
 return false;
@@ -2605,123 +1688,7 @@ second.time;
 }
 );
 
-if(newPoints.length<2){
-
-throw new Error(
-"Not enough valid tide data returned"
-);
-
-}
-
-points=
-newPoints;
-
-tideUpdatedAt=
-Date.now();
-
-saveTideCache();
-}
-
-async function fetchNwsJson(url){
-
-const response=
-await fetch(
-url,
-{
-cache:"no-store",
-headers:{
-"Accept":
-"application/geo+json"
-}
-}
-);
-
-if(!response.ok){
-
-throw new Error(
-"NWS request failed"
-);
-
-}
-
-return response.json();
-}
-
-function parseIsoDurationHours(value){
-
-const match=
-String(value || "").
-match(
-/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/
-);
-
-if(!match){
-return 1;
-}
-
-const days=
-Number(match[1] || 0);
-
-const hours=
-Number(match[2] || 0);
-
-const minutes=
-Number(match[3] || 0);
-
-return days*24+
-hours+
-minutes/60;
-}
-
-function parseValidTime(value){
-
-const parts=
-String(value || "").
-split("/");
-
-const start=
-new Date(parts[0]);
-
-const hours=
-parseIsoDurationHours(
-parts[1]
-);
-
-return {
-start:start,
-end:new Date(
-start.getTime()+
-hours*
-60*
-60*
-1000
-)
-};
-}
-
-function convertGridSpeed(
-value,
-unitCode
-){
-
-if(
-!Number.isFinite(
-Number(value)
-)
-){
-return null;
-}
-
-const number=
-Number(value);
-
-const unit=
-String(
-unitCode || ""
-).toLowerCase();
-
-if(
-unit.indexOf("km_h")>=0 ||
+if(newPoints.length=0 ||
 unit.indexOf("km/h")>=0
 ){
 
@@ -2769,21 +1736,7 @@ return null;
 
 for(
 let index=0;
-index<
-property.values.length;
-index++
-){
-
-const item=
-property.values[index];
-
-const range=
-parseValidTime(
-item.validTime
-);
-
-if(
-time>=range.start &&
+index=range.start &&
 time<range.end
 ){
 
@@ -3187,7 +2140,7 @@ button.textContent=
 }
 
 /*
-  CACHE-FIRST STARTUP
+ CACHE-FIRST STARTUP
 */
 
 const hadTideCache=
@@ -3226,7 +2179,6 @@ drawChart();
 );
 
 })();
-</script>
 
-</body>
-</html>
+
+
