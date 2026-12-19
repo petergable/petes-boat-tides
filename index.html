@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f3f8fb">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f8fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#071827" media="(prefers-color-scheme: dark)">
 <title>Dewey Boat Tides</title>
 <link rel="apple-touch-icon" href="BlueAyes_B%20logo.png">
 
@@ -439,6 +441,30 @@ html,body{
 #ptr.snap{
   transition:transform .2s;
 }
+@media (prefers-color-scheme: dark){
+:root{--bg:#071827;--card:#102638;--line:#28465b;--text:#f5fbff;--muted:#94a3b8;--blue:#9bdff5;--green:#34d399;--green-light:#b8f5da;--greenbg:#143d33;--amber:#fbbf24;--red:#ff737c;--red-light:#ffc2c7}
+body{background:linear-gradient(#071827,#0b2131)}
+.eyebrow{color:#7dd3fc}
+.timeStatus{color:#8ca3b2}
+.status.open{background:#123d34;border-color:#2a8f6b}
+.status.closed{background:#39262b;border-color:#8a4850}
+.metric{background:rgba(0,0,0,.2)}
+.metricDetail{color:#b8c8d3}
+button{color:#ffffff;background:#1e3444;border-color:#345267}
+button:focus-visible,input:focus-visible{outline-color:#7dd3fc}
+.settings{background:#0c2130;border-color:#345267}
+.chart{background:#112b3d;border:0}
+.window.current{background:#18493d;box-shadow:inset 0 0 0 1px rgba(110,231,183,.55),0 0 18px rgba(52,211,153,.08)}
+.windowBadge{color:#06231b}
+.windowDuration{color:#a7f3d0}
+.windowWind{border-top-color:rgba(167,243,208,.16);color:#d5e8f2}
+.windIcon{color:#7dd3fc}
+.windSecondary{color:#9fb3c1}
+.windUnavailable{color:#8095a4}
+.weatherNote,footer{color:#718899}
+.error{background:#40252b;border-color:#a64f59}
+.logForm input{background:#0c2130;border-color:#345267;color:#f5fbff}
+}
 @media(max-width:650px){
   .windows{
     grid-template-columns:1fr;
@@ -619,6 +645,45 @@ let windCacheFresh=false;
 let currentTimer=null;
 let refreshInProgress=false;
 let weatherMessage="";
+
+/*
+  THEME: follows the iPhone / iPad Light or Dark setting
+*/
+const DARK_COLORS={
+"rgba(15,36,51,.10)":"rgba(203,213,225,.13)",
+"#5b7081":"#94a3b8",
+"#059669":"#34d399",
+"#dc2626":"#ff737c",
+"#047857":"#6ee7b7",
+"#b91c1c":"#ff9da4",
+"rgba(5,150,105,.28)":"rgba(52,211,153,.42)",
+"#0369a1":"#9bdff5",
+"#065f46":"#b8f5da",
+"#991b1b":"#ffc2c7",
+"#0f2433":"#ffffff"
+};
+
+const darkQuery=window.matchMedia
+?window.matchMedia("(prefers-color-scheme: dark)")
+:{matches:false};
+
+function col(color){
+return darkQuery.matches && DARK_COLORS[color]
+?DARK_COLORS[color]
+:color;
+}
+
+function onThemeChange(){
+if(points.length){
+render();
+}
+}
+
+if(darkQuery.addEventListener){
+darkQuery.addEventListener("change",onThemeChange);
+}else if(darkQuery.addListener){
+darkQuery.addListener(onThemeChange);
+}
 
 function el(id){
 return document.getElementById(id);
@@ -1549,7 +1614,7 @@ const y=
 yPosition(value);
 
 context.strokeStyle=
-"rgba(15,36,51,.10)";
+col("rgba(15,36,51,.10)");
 
 context.lineWidth=1;
 
@@ -1568,7 +1633,7 @@ y
 context.stroke();
 
 context.fillStyle=
-"#5b7081";
+col("#5b7081");
 
 context.fillText(
 value.toFixed(1)+"′",
@@ -1632,8 +1697,8 @@ function(section){
 
 context.strokeStyle=
 section.open
-?"#059669"
-:"#dc2626";
+?col("#059669")
+:col("#dc2626");
 
 context.beginPath();
 
@@ -1656,8 +1721,8 @@ context.setLineDash([]);
 
 context.fillStyle=
 isAtOrAbove(valueAt(now))
-?"#047857"
-:"#b91c1c";
+?col("#047857")
+:col("#b91c1c");
 
 context.font=
 "bold 11px system-ui";
@@ -1721,7 +1786,7 @@ thresholdY
 context.closePath();
 
 context.fillStyle=
-"rgba(5,150,105,.28)";
+col("rgba(5,150,105,.28)");
 
 context.fill();
 
@@ -1730,7 +1795,7 @@ context.restore();
 /* Tide curve */
 
 context.strokeStyle=
-"#0369a1";
+col("#0369a1");
 
 context.lineWidth=3;
 
@@ -1773,13 +1838,13 @@ xPosition(change.time);
 
 const eventColor=
 change.open
-?"#059669"
-:"#dc2626";
+?col("#059669")
+:col("#dc2626");
 
 const eventTextColor=
 change.open
-?"#065f46"
-:"#991b1b";
+?col("#065f46")
+:col("#991b1b");
 
 context.fillStyle=
 "#ffffff";
@@ -1807,7 +1872,7 @@ thresholdY+
 (change.open ? -24 : 29);
 
 context.fillStyle=
-"#0f2433";
+col("#0f2433");
 
 context.font=
 "bold 10px system-ui";
@@ -1864,7 +1929,7 @@ const ticks=[
 ];
 
 context.fillStyle=
-"#5b7081";
+col("#5b7081");
 
 context.font=
 "10px system-ui";
