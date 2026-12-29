@@ -600,10 +600,10 @@ Predicted water level above MLLW. This is not yet the actual measured depth at t
 <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
 <strong>Tide log</strong>
 <div class="settingHelp">
-Enter the real depth at the boat slip. The date and time are saved automatically when you tap Save.
+Enter the real depth at the boat slip in inches. The date and time are saved automatically when you tap Save.
 </div>
 <div class="logForm">
-<input id="logDepth" type="number" inputmode="decimal" step="0.1" min="0" max="30" placeholder="Depth (ft)" aria-label="Depth in feet">
+<input id="logDepth" type="number" inputmode="decimal" step="0.25" min="0" max="360" placeholder="Depth (inches)" aria-label="Depth in inches">
 <button id="logSave" type="button">Save depth</button>
 <button id="logCopy" type="button">Copy log</button>
 </div>
@@ -3375,14 +3375,26 @@ window.addEventListener("touchcancel",endPull);
 
 /*
   TIDE LOG
+  Depths are typed in inches. Each entry keeps the raw inches, the time it was saved,
+  and the predicted tide level at that moment. If LOG_SHEET_URL is filled in, every
+  entry is also sent to your Google Sheet (and retried later if you are offline).
 */
 const LOG_KEY="deweyTideLogV1";
+const LOG_SHEET_URL="https://script.google.com/macros/s/AKfycbxmpddRsMvwCgtKE3X7XI89CS3yQQsPdPfSF8OhS5tQqj50KiRINydIJ_L00wk7CIIS/exec"; // Google Apps Script web address for the Dewey Boat Tides Log sheet
 let tideLog=[];
 
 try{
 tideLog=JSON.parse(localStorage.getItem(LOG_KEY) || "[]") || [];
 }catch(error){
 tideLog=[];
+}
+
+function inchesOf(entry){
+return Number.isFinite(entry.in) ? entry.in : Number(entry.d)*12;
+}
+
+function inchText(value){
+return String(Math.round(value*10)/10);
 }
 
 function saveTideLog(){
@@ -3403,36 +3415,73 @@ list.innerHTML=tideLog
 .map(function(entry){
 const when=new Date(entry.t);
 return '<div class="logRow"><div><b>'+
-Number(entry.d).toFixed(1)+' ft</b> actual<small>'+
+inchText(inchesOf(entry))+' in</b> actual<small>'+
 when.toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"})+
 " at "+timeText(when)+
 (entry.p!==null && entry.p!==undefined
 ?" · predicted "+Number(entry.p).toFixed(2)+" ft MLLW"
 :"")+
+(LOG_SHEET_URL ? (entry.sent ? " · in sheet" : " · waiting to send") : "")+
 '</small></div><button type="button" data-t="'+entry.t+'">Delete</button></div>';
 })
 .join("");
 }
 
+async function syncTideLog(){
+if(!LOG_SHEET_URL){
+return;
+}
+let changed=false;
+for(const entry of tideLog){
+if(entry.sent){
+continue;
+}
+try{
+await fetch(LOG_SHEET_URL,{
+method:"POST",
+mode:"no-cors",
+headers:{"Content-Type":"text/plain;charset=utf-8"},
+body:JSON.stringify({
+id:entry.t,
+t:new Date(entry.t).toISOString(),
+inches:inchesOf(entry),
+predicted:entry.p===undefined ? null : entry.p
+})
+});
+entry.sent=true;
+changed=true;
+}catch(error){
+break;
+}
+}
+if(changed){
+saveTideLog();
+renderTideLog();
+}
+}
+
 el("logSave").addEventListener("click",function(){
 const input=el("logDepth");
-const depth=parseFloat(input.value);
+const inches=parseFloat(input.value);
 const message=el("logMsg");
-if(!Number.isFinite(depth) || depth<0 || depth>30){
-message.textContent="Enter a depth in feet, like 2.4.";
+if(!Number.isFinite(inches) || inches<0 || inches>360){
+message.textContent="Enter the depth in inches, like 28.";
 return;
 }
 const now=new Date();
 const predicted=points.length ? valueAt(now) : NaN;
 tideLog.push({
 t:now.getTime(),
-d:depth,
-p:Number.isFinite(predicted) ? Math.round(predicted*100)/100 : null
+in:inches,
+d:inches/12,
+p:Number.isFinite(predicted) ? Math.round(predicted*100)/100 : null,
+sent:false
 });
 saveTideLog();
 input.value="";
 renderTideLog();
-message.textContent="Saved "+depth.toFixed(1)+" ft at "+timeText(now)+" on "+dateText(now)+".";
+message.textContent="Saved "+inchText(inches)+" in at "+timeText(now)+" on "+dateText(now)+".";
+syncTideLog();
 });
 
 el("logDepth").addEventListener("keydown",function(event){
@@ -3463,9 +3512,9 @@ renderTideLog();
 });
 
 el("logCopy").addEventListener("click",async function(){
-const rows=["date_time,actual_depth_ft,predicted_mllw_ft"].concat(
+const rows=["date_time,actual_depth_in,predicted_mllw_ft"].concat(
 tideLog.slice().sort(function(a,b){return a.t-b.t;}).map(function(entry){
-return new Date(entry.t).toISOString()+","+entry.d+","+(entry.p===null || entry.p===undefined ? "" : entry.p);
+return new Date(entry.t).toISOString()+","+inchText(inchesOf(entry))+","+(entry.p===null || entry.p===undefined ? "" : entry.p);
 })
 );
 try{
@@ -3476,7 +3525,9 @@ el("logMsg").textContent="Could not copy. Your browser blocked clipboard access.
 }
 });
 
+window.addEventListener("online",syncTideLog);
 renderTideLog();
+syncTideLog();
 
 /*
   CACHE-FIRST STARTUP
