@@ -113,7 +113,16 @@ let lo=Math.min(config.threshold,...vis.map(p=>p.value)),hi=Math.max(config.thre
 const min=Math.floor((lo-2)/step)*step,max=Math.max(min+step*3,Math.ceil((hi+2)/step)*step);
 const X=t=>left+(t-now)/(end-now)*pw,Y=v=>top+(max-v)/(max-min)*ph;
 const ty=Y(config.threshold);
-c.fillStyle=color("--chartGreen");c.fillRect(left,top,pw,ty-top);c.fillStyle=color("--chartRed");c.fillRect(left,ty,pw,plotBottom-ty);
+// Shade only the gap between the forecast curve and the minimum depth.
+function shadeBetweenCurveAndMinimum(fill,clipTop,clipBottom){
+  c.save();c.beginPath();c.rect(left,clipTop,pw,Math.max(0,clipBottom-clipTop));c.clip();
+  c.beginPath();c.moveTo(X(vis[0].time),ty);
+  for(const p of vis)c.lineTo(X(p.time),Y(p.value));
+  c.lineTo(X(vis[vis.length-1].time),ty);c.closePath();
+  c.fillStyle=color(fill);c.fill();c.restore();
+}
+shadeBetweenCurveAndMinimum("--chartGreen",top,ty);
+shadeBetweenCurveAndMinimum("--chartRed",ty,plotBottom);
 c.font="11px system-ui";c.textAlign="right";c.lineWidth=1;for(let v=min;v<=max;v+=step){let y=Y(v);c.strokeStyle=color("--grid");c.beginPath();c.moveTo(left,y);c.lineTo(w-right,y);c.stroke();c.fillStyle=color("--muted");c.fillText(v+"″",left-6,y+4)}
 c.strokeStyle=color("--red");c.lineWidth=1.5;c.setLineDash([5,4]);c.beginPath();c.moveTo(left,ty);c.lineTo(w-right,ty);c.stroke();c.setLineDash([]);
 c.font="bold 10px system-ui";c.textAlign="right";c.fillStyle=color("--red");c.fillText(depthText(config.threshold)+" min",w-right-3,Math.max(top+10,ty-6));
